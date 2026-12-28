@@ -1,49 +1,106 @@
 ---
 import type { ImageMetadata } from "astro";
 import { Image } from "astro:assets";
-import type { ExifItem } from "@utils/travel-gallery";
+import {
+  formatAperture,
+  formatFocalLength,
+  type ExifItem,
+  type R2Photo,
+} from "@utils/travel-gallery";
+
+type TravelPhoto = ImageMetadata | R2Photo;
 
 interface Props {
   id: string;
-  photos: ImageMetadata[];
+  photos: TravelPhoto[];
   exifData?: ExifItem[];
   altBase?: string;
 }
 
-const { id, photos, exifData = [], altBase = "Travel photo" } = Astro.props as Props;
+function isR2Photo(photo: TravelPhoto): photo is R2Photo {
+  return "url" in photo;
+}
+
+const isEn = Astro.currentLocale === "en";
+const {
+  id,
+  photos,
+  exifData = [],
+  altBase = isEn ? "Travel photo" : "旅途照片",
+} = Astro.props as Props;
+
+const labels = isEn
+  ? { carousel: "Photo carousel", frame: "3D Photo Frame", prev: "Previous photo", next: "Next photo" }
+  : { carousel: "照片轮播", frame: "3D 光学相框", prev: "上一张照片", next: "下一张照片" };
 ---
 
 <div class="carousel" data-carousel data-carousel-id={id}>
-  <div class="viewport" tabindex="0" aria-label="Photo carousel" role="group">
+  <div class="viewport" tabindex="0" aria-label={labels.carousel} role="group">
     <div class="rail">
       {
         photos.map((photo, idx) => {
           const exif = exifData[idx];
-          const hasExif = exif && (exif.model || exif.aperture || exif.shutter_speed || exif.iso);
           const aspect = photo.width && photo.height ? photo.width / photo.height : 1.5;
+          if (isR2Photo(photo)) {
+            return (
+              <figure class="slide" data-slide={idx} data-aspect={aspect.toFixed(4)}>
+                <picture class="photo" data-hdr-picture={photo.originalUrl ? "true" : undefined}>
+                  {photo.originalUrl && (
+                    <source srcset={photo.originalUrl} type="image/heic" media="(dynamic-range: high)" />
+                  )}
+                  <img
+                    class="img"
+                    src={photo.url}
+                    alt={`${altBase} ${idx + 1}`}
+                    loading={idx === 0 ? "eager" : "lazy"}
+                    decoding="async"
+                    fetchpriority={idx === 0 ? "high" : "low"}
+                    width={photo.width}
+                    height={photo.height}
+                  />
+                  <span class="prism-sheen" aria-hidden="true"></span>
+                </picture>
+                <figcaption class="exif">
+                  {exif?.model && <span class="exif-model">{exif.model}</span>}
+                  <span class="exif-params">
+                    {exif?.focal_length && <span>{formatFocalLength(exif.focal_length)}</span>}
+                    {exif?.aperture && <span>{formatAperture(exif.aperture)}</span>}
+                    {exif?.shutter_speed && <span>{exif.shutter_speed}s</span>}
+                    {exif?.iso && <span>ISO {exif.iso}</span>}
+                    <span class="exif-range">{exif?.hdr === "gain-map" ? "HDR" : "SDR"}</span>
+                  </span>
+                </figcaption>
+              </figure>
+            );
+          }
+
+          const hasExif = exif && (exif.model || exif.aperture || exif.shutter_speed || exif.iso);
           return (
             <figure class="slide" data-slide={idx} data-aspect={aspect.toFixed(4)}>
-              <Image
-                class="img"
-                src={photo}
-                widths={[480, 768, 1080, 1440, 1920]}
-                sizes="(max-width: 960px) 100vw, 700px"
-                format="webp"
-                quality={80}
-                alt={`${altBase} ${idx + 1}`}
-                loading={idx === 0 ? "eager" : "lazy"}
-                decoding="async"
-                fetchpriority={idx === 0 ? "high" : "low"}
-              />
+              <div class="photo">
+                <Image
+                  class="img"
+                  src={photo}
+                  widths={[480, 768, 1080, 1440, 1920]}
+                  sizes="(max-width: 960px) 100vw, 700px"
+                  format="webp"
+                  quality={80}
+                  alt={`${altBase} ${idx + 1}`}
+                  loading={idx === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                  fetchpriority={idx === 0 ? "high" : "low"}
+                />
+                <span class="prism-sheen" aria-hidden="true"></span>
+              </div>
               {hasExif && (
                 <figcaption class="exif">
                   {exif.model && <span class="exif-model">{exif.model}</span>}
-                  {(exif.aperture || exif.shutter_speed || exif.iso) && (
+                  {(exif.focal_length || exif.aperture || exif.shutter_speed || exif.iso) && (
                     <span class="exif-params">
-                      {exif.aperture && <span>f/{exif.aperture}</span>}
+                      {exif.focal_length && <span>{formatFocalLength(exif.focal_length)}</span>}
+                      {exif.aperture && <span>{formatAperture(exif.aperture)}</span>}
                       {exif.shutter_speed && <span>{exif.shutter_speed}s</span>}
                       {exif.iso && <span>ISO {exif.iso}</span>}
-                      {exif.focal_length && <span>{exif.focal_length}</span>}
                     </span>
                   )}
                 </figcaption>
@@ -54,10 +111,21 @@ const { id, photos, exifData = [], altBase = "Travel photo" } = Astro.props as P
       }
     </div>
   </div>
+  <div class="travel-viewport" data-cube-viewport tabindex="0" aria-label={labels.frame} role="group">
+    <div class="travel-cube-rig" data-cube-rig>
+      <div class="cube-face cube-face-current" data-cube-current>
+        <div class="cube-face-slot" data-cube-slot></div>
+      </div>
+      <div class="cube-face cube-face-next" data-cube-next aria-hidden="true">
+        <div class="cube-face-slot" data-cube-slot></div>
+      </div>
+    </div>
+  </div>
+  <div class="prism-exif-bar" data-prism-exif aria-live="polite"></div>
   {
     photos.length > 1 && (
       <>
-        <button class="nav prev" type="button" aria-label="Previous photo">
+        <button class="nav prev" type="button" aria-label={labels.prev}>
           <svg
             viewBox="0 0 24 24"
             width="22"
@@ -72,7 +140,7 @@ const { id, photos, exifData = [], altBase = "Travel photo" } = Astro.props as P
             <polyline points="15 18 9 12 15 6" />
           </svg>
         </button>
-        <button class="nav next" type="button" aria-label="Next photo">
+        <button class="nav next" type="button" aria-label={labels.next}>
           <svg
             viewBox="0 0 24 24"
             width="22"
@@ -186,12 +254,17 @@ const { id, photos, exifData = [], altBase = "Travel photo" } = Astro.props as P
     position: relative;
   }
 
+  .photo,
   .img {
     display: block;
     width: 100%;
     height: 100%;
+  }
+
+  .img {
     object-fit: contain;
     object-position: center;
+    dynamic-range-limit: no-limit;
   }
 
   .exif {
@@ -213,12 +286,26 @@ const { id, photos, exifData = [], altBase = "Travel photo" } = Astro.props as P
 
   .exif-model {
     opacity: 0.7;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .exif-range {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    opacity: 0.75;
+    flex-shrink: 0;
   }
 
   .exif-params {
     display: flex;
+    align-items: center;
     gap: 0.5rem;
     margin-left: auto;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   @media (max-width: 640px) {
@@ -236,93 +323,9 @@ const { id, photos, exifData = [], altBase = "Travel photo" } = Astro.props as P
 </style>
 
 <script>
-  function initTravelCarousels() {
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const isMobile = () => window.matchMedia("(max-width: 960px)").matches;
+  import { initTravelPrismCarousels } from "@utils/travel-prism";
 
-    document.querySelectorAll<HTMLElement>("[data-carousel]").forEach((carousel) => {
-      const viewport = carousel.querySelector(".viewport");
-      const prev = carousel.querySelector(".nav.prev");
-      const next = carousel.querySelector(".nav.next");
-      if (
-        !(viewport instanceof HTMLElement) ||
-        viewport.dataset.bound === "true"
-      ) {
-        return;
-      }
-
-      const grid = carousel.closest(".grid");
-      const target = grid instanceof HTMLElement ? grid : carousel;
-
-      const slides = Array.from(
-        viewport.querySelectorAll("[data-slide]"),
-      );
-
-      const currentAspect = () => {
-        const w = viewport.clientWidth || 1;
-        const idx = Math.round(viewport.scrollLeft / w);
-        const slide = slides[idx];
-        if (!(slide instanceof HTMLElement)) return null;
-        const ar = parseFloat(slide.dataset.aspect || "");
-        return Number.isFinite(ar) && ar > 0 ? ar : null;
-      };
-
-      const applyFrameHeight = () => {
-        const ar = currentAspect();
-        if (!ar) return;
-        const w = viewport.clientWidth;
-        if (!w) return;
-        const maxH = window.innerHeight * (isMobile() ? 0.85 : 0.7);
-        const h = Math.min(w / ar, maxH);
-        target.style.setProperty("--frame-height", `${Math.round(h)}px`);
-      };
-
-      // initial
-      applyFrameHeight();
-      // safety: re-run after first image decodes (clientWidth becomes accurate)
-      requestAnimationFrame(applyFrameHeight);
-
-      // on snap end (debounced)
-      let scrollTimer: ReturnType<typeof setTimeout>;
-      viewport.addEventListener(
-        "scroll",
-        () => {
-          clearTimeout(scrollTimer);
-          scrollTimer = setTimeout(applyFrameHeight, 90);
-        },
-        { passive: true },
-      );
-
-      // on resize (debounced via rAF)
-      let resizePending = false;
-      const ro = new ResizeObserver(() => {
-        if (resizePending) return;
-        resizePending = true;
-        requestAnimationFrame(() => {
-          resizePending = false;
-          applyFrameHeight();
-        });
-      });
-      ro.observe(viewport);
-
-      // arrows
-      if (prev instanceof HTMLElement && next instanceof HTMLElement) {
-        const step = (dir: number) => {
-          viewport.scrollBy({
-            left: dir * viewport.clientWidth,
-            behavior: reduce ? "auto" : "smooth",
-          });
-        };
-        prev.addEventListener("click", () => step(-1));
-        next.addEventListener("click", () => step(1));
-      }
-
-      viewport.dataset.bound = "true";
-    });
-  }
-
-  initTravelCarousels();
-  document.addEventListener("astro:page-load", initTravelCarousels);
+  initTravelPrismCarousels();
+  document.addEventListener("astro:after-swap", initTravelPrismCarousels);
+  document.addEventListener("astro:page-load", initTravelPrismCarousels);
 </script>

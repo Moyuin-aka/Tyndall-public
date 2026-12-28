@@ -2,11 +2,19 @@
 import ThemeToggle from "@components/ThemeToggle.astro";
 import LangToggle from "@components/LangToggle.astro";
 import { useTranslations, defaultLocale } from "@utils/ui";
+import { SITE } from "@data/site";
 import { getRelativeLocaleUrl } from "astro:i18n";
 
 const { translationKey } = Astro.props;
 const t = useTranslations(Astro.currentLocale);
 const currentLocaleForUrls = Astro.currentLocale || defaultLocale;
+const moreUrls = [
+  getRelativeLocaleUrl(currentLocaleForUrls, "notes"),
+  getRelativeLocaleUrl(currentLocaleForUrls, "travel"),
+  getRelativeLocaleUrl(currentLocaleForUrls, "memos"),
+  t("nav_lab_url"),
+];
+const isMoreActive = moreUrls.some((url) => Astro.url.pathname.startsWith(url));
 ---
 
 <header>
@@ -15,7 +23,7 @@ const currentLocaleForUrls = Astro.currentLocale || defaultLocale;
       <button
         id="menu-toggle"
         class="menu-toggle"
-        aria-label="Open menu"
+        aria-label={currentLocaleForUrls === "en" ? "Open menu" : "打开菜单"}
         aria-expanded="false"
         aria-controls="mobile-dropdown"
       >
@@ -24,7 +32,7 @@ const currentLocaleForUrls = Astro.currentLocale || defaultLocale;
         <span class="bar"></span>
       </button>
 
-      <a class="brand" href={t("nav_home_url")}>Your Name</a>
+      <a class="brand" href={t("nav_home_url")}>{SITE.author}</a>
 
       <ul class="nav-links">
         <li>
@@ -50,12 +58,13 @@ const currentLocaleForUrls = Astro.currentLocale || defaultLocale;
         </li>
         <li class="nav-separator" aria-hidden="true">|</li>
 
-        <li class="nav-more-dropdown">
+        <li class={`nav-more-dropdown ${isMoreActive ? "has-active" : ""}`}>
           <button
             class="more-toggle"
+            type="button"
             aria-label={t("nav_more")}
-            aria-haspopup="true"
             aria-expanded="false"
+            aria-controls="more-navigation"
           >
             <span class="more-text">{t("nav_more")}</span>
             <svg
@@ -74,14 +83,14 @@ const currentLocaleForUrls = Astro.currentLocale || defaultLocale;
                 stroke-linejoin="round"></path>
             </svg>
           </button>
-          <ul class="more-menu">
+          <ul class="more-menu" id="more-navigation">
             <li>
               <a
-                href={getRelativeLocaleUrl(currentLocaleForUrls, "notes")}
-                class={`more-item ${Astro.url.pathname.startsWith(getRelativeLocaleUrl(currentLocaleForUrls, "notes")) ? "is-active" : ""}`}
+                href={getRelativeLocaleUrl(currentLocaleForUrls, "memos")}
+                class={`more-item ${Astro.url.pathname.startsWith(getRelativeLocaleUrl(currentLocaleForUrls, "memos")) ? "is-active" : ""}`}
               >
                 <span class="active-indicator"></span>
-                {t("nav_notes")}
+                {t("nav_memos")}
               </a>
             </li>
             <li>
@@ -95,11 +104,11 @@ const currentLocaleForUrls = Astro.currentLocale || defaultLocale;
             </li>
             <li>
               <a
-                href={getRelativeLocaleUrl(currentLocaleForUrls, "memos")}
-                class={`more-item ${Astro.url.pathname.startsWith(getRelativeLocaleUrl(currentLocaleForUrls, "memos")) ? "is-active" : ""}`}
+                href={getRelativeLocaleUrl(currentLocaleForUrls, "notes")}
+                class={`more-item ${Astro.url.pathname.startsWith(getRelativeLocaleUrl(currentLocaleForUrls, "notes")) ? "is-active" : ""}`}
               >
                 <span class="active-indicator"></span>
-                {t("nav_memos")}
+                {t("nav_notes")}
               </a>
             </li>
             <li>
@@ -126,7 +135,6 @@ const currentLocaleForUrls = Astro.currentLocale || defaultLocale;
   id="mobile-dropdown"
   class="mobile-dropdown"
   aria-hidden="true"
-  role="menu"
 >
 </div>
 

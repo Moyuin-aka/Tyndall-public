@@ -12,7 +12,7 @@ const t = useTranslations(Astro.currentLocale);
 const locale = Astro.currentLocale || "zh";
 ---
 
-<div class="supabase-comments" data-locale={locale} data-post-title={postTitle} data-post-url={postUrl} data-notify-endpoint="/api/comment-notify">
+<div id="comments" class="supabase-comments" data-locale={locale} data-post-title={postTitle} data-post-url={postUrl} data-notify-endpoint="/api/comment-notify">
   <div class="comment-form-container">
     <form id="comment-form" class="comment-form">
       <input type="hidden" id="parent-id" value="" />
@@ -51,6 +51,7 @@ const locale = Astro.currentLocale || "zh";
       <div class="form-field">
         <textarea
           id="comment-content"
+          aria-label={locale === 'en' ? 'Comment' : '评论内容'}
           required
           placeholder={t("comment_placeholder")}
         ></textarea>
@@ -86,7 +87,7 @@ const locale = Astro.currentLocale || "zh";
             <span id="auth-admin-badge" class="admin-badge" style="display: none;">{t("comment_admin")}</span>
             <button type="button" id="btn-logout" class="btn-text">{t("comment_logout")}</button>
           </div>
-          <div id="form-message" class="form-message"></div>
+          <div id="form-message" class="form-message" role="status"></div>
         </div>
         <!-- 右侧：回复预览和发送按钮 -->
         <div class="form-actions">
@@ -127,12 +128,6 @@ const locale = Astro.currentLocale || "zh";
   function setupLazyComments() {
     const container = document.querySelector(".supabase-comments");
     if (!container) return;
-    if (!import.meta.env.PUBLIC_SUPABASE_URL || !import.meta.env.PUBLIC_SUPABASE_ANON_KEY) {
-      container.querySelectorAll<HTMLInputElement | HTMLButtonElement | HTMLTextAreaElement>('input, button, textarea').forEach(el => { el.disabled = true; });
-      const list = container.querySelector('#comments-list');
-      if (list) list.textContent = container.getAttribute('data-locale') === 'en' ? 'Configure Supabase to enable comments.' : '配置 Supabase 后即可启用评论。';
-      return;
-    }
     if (container.getAttribute("data-lazy-observed") === "true") return;
     container.setAttribute("data-lazy-observed", "true");
 

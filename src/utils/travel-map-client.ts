@@ -21,7 +21,13 @@ function createMarkerElement(day: Day, stop: Stop, indexInDay: number): HTMLDivE
   el.style.setProperty('--marker-color', day.color);
   el.setAttribute('role', 'button');
   el.setAttribute('tabindex', '0');
-  el.setAttribute('aria-label', `Day ${day.day},第 ${indexInDay + 1} 站:${stop.name}`);
+  const isEn = document.documentElement.lang === 'en';
+  el.setAttribute(
+    'aria-label',
+    isEn
+      ? `Day ${day.day}, stop ${indexInDay + 1}: ${stop.name}`
+      : `第 ${day.day} 天，第 ${indexInDay + 1} 站：${stop.name}`,
+  );
 
   const badge = document.createElement('span');
   badge.className = 'tm-marker__badge';
@@ -158,11 +164,12 @@ function setupLegend(
     });
   }
 
+  const isEn = document.documentElement.lang === 'en';
   const allPill = document.createElement('button');
   allPill.type = 'button';
   allPill.className = 'tm-legend__pill';
   allPill.dataset.day = ALL_DAYS;
-  allPill.textContent = 'All';
+  allPill.textContent = isEn ? 'All' : '全部';
   allPill.setAttribute('aria-pressed', 'true');
   allPill.addEventListener('click', () => selectDay(ALL_DAYS));
   legend.appendChild(allPill);
@@ -172,7 +179,7 @@ function setupLegend(
     pill.type = 'button';
     pill.className = 'tm-legend__pill';
     pill.dataset.day = String(day.day);
-    pill.textContent = `Day ${day.day}`;
+    pill.textContent = isEn ? `Day ${day.day}` : `第 ${day.day} 天`;
     pill.style.setProperty('--marker-color', day.color);
     pill.setAttribute('aria-pressed', 'false');
     pill.addEventListener('click', () => selectDay(String(day.day)));

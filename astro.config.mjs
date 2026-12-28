@@ -4,6 +4,8 @@ import vercel from '@astrojs/vercel';
 import sitemap from '@astrojs/sitemap';
 import { travelPreprocess } from './src/integrations/travel-preprocess.mjs';
 import { travelRoutesWatch } from './src/integrations/travel-routes-watch.mjs';
+import { withVercelAssetCache } from './src/integrations/vercel-asset-cache.mjs';
+import remarkCjkFriendly from 'remark-cjk-friendly';
 import remarkMath from 'remark-math';
 import remarkBreaks from 'remark-breaks';
 import remarkDirective from 'remark-directive';
@@ -18,7 +20,7 @@ import { rehypeOptimizeImages } from './src/utils/rehype-optimize-images.mjs';
 export default defineConfig({
   site: process.env.PUBLIC_SITE_URL || 'https://example.com',
   output: 'static',
-  adapter: vercel({}),
+  adapter: withVercelAssetCache(vercel({})),
   vite: {
     optimizeDeps: {
       include: ['marked', 'sanitize-html'],
@@ -39,7 +41,8 @@ export default defineConfig({
     // remarkDirective must precede remarkAppleMusic / remarkTyndallDirectives /
     // remarkTravelMap: it parses ::apple-music{...}, :kbd[...] / :::details,
     // and ::travel-map{...} syntax into the directive nodes those plugins transform.
-    remarkPlugins: [remarkMath, remarkBreaks, remarkDirective, remarkAppleMusic, remarkTyndallDirectives, remarkTravelMap],
+    // Parse emphasis next to CJK punctuation without changing source text.
+    remarkPlugins: [remarkCjkFriendly, remarkMath, remarkBreaks, remarkDirective, remarkAppleMusic, remarkTyndallDirectives, remarkTravelMap],
     rehypePlugins: [
       [rehypeKatex, {
         strict: false,  // 容错模式

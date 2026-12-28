@@ -1,0 +1,2143 @@
+---
+// Global persistent Tyndall 2.0 optical field (locked to density 156, damping softness 0.70)
+---
+
+<div
+  class="tyndall-field-stage"
+  data-tyndall-stage
+  transition:persist="tyndall-field-stage"
+  aria-hidden="true"
+>
+  <canvas class="tyndall-field-canvas" data-tyndall-canvas></canvas>
+</div>
+
+<script>
+  /**
+   * Tyndall 2.0 Global Persistent Optical Engine
+   * Single session-wide requestAnimationFrame loop surviving Astro View Transitions:
+   * - Route-aware presets: Home (100%), Subpages (65%), Article Reading (18% edge-retreat)
+   * - Cross-route horizontal Optical Wave Sweep pulse
+   * - Daylight Prismatic Dispersion (Light) + Midnight Starlight Dust (Dark)
+   * - Unified interactions: String dividers, Focus island refraction (Home/Blog/Friends/Memos),
+   *   Zero-Gravity Tech Stack, NowStatus inline resonant pulse, Book/Chip magnetic tilt,
+   *   Lab Heatmap particle ripple, Notes bookshelf rail bow, Friends sliding filter indicator
+   */
+
+  // ── Compact 3D Simplex Noise ───────────────────────────────────────────
+  const GRAD3 = new Int8Array([
+    1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0,
+    1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, -1,
+    0, 1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1,
+  ]);
+
+  const PERM = new Uint8Array(512);
+  const PERM_MOD12 = new Uint8Array(512);
+  {
+    const p = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) p[i] = i;
+    let seed = 13374209;
+    for (let i = 255; i > 0; i--) {
+      seed = (seed * 16807) % 2147483647;
+      const j = seed % (i + 1);
+      const tmp = p[i];
+      p[i] = p[j];
+      p[j] = tmp;
+    }
+    for (let i = 0; i < 512; i++) {
+      PERM[i] = p[i & 255];
+      PERM_MOD12[i] = PERM[i] % 12;
+    }
+  }
+
+  const F3 = 1.0 / 3.0;
+  const G3 = 1.0 / 6.0;
+
+  function simplex3(xin: number, yin: number, zin: number): number {
+    let n0 = 0, n1 = 0, n2 = 0, n3 = 0;
+    const s = (xin + yin + zin) * F3;
+    const i = Math.floor(xin + s);
+    const j = Math.floor(yin + s);
+    const k = Math.floor(zin + s);
+    const t = (i + j + k) * G3;
+    const X0 = i - t;
+    const Y0 = j - t;
+    const Z0 = k - t;
+    const x0 = xin - X0;
+    const y0 = yin - Y0;
+    const z0 = zin - Z0;
+
+    let i1: number, j1: number, k1: number;
+    let i2: number, j2: number, k2: number;
+
+    if (x0 >= y0) {
+      if (y0 >= z0) {
+        i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 1; k2 = 0;
+      } else if (x0 >= z0) {
+        i1 = 1; j1 = 0; k1 = 0; i2 = 1; j2 = 0; k2 = 1;
+      } else {
+        i1 = 0; j1 = 0; k1 = 1; i2 = 1; j2 = 0; k2 = 1;
+      }
+    } else {
+      if (y0 < z0) {
+        i1 = 0; j1 = 0; k1 = 1; i2 = 0; j2 = 1; k2 = 1;
+      } else if (x0 < z0) {
+        i1 = 0; j1 = 1; k1 = 0; i2 = 0; j2 = 1; k2 = 1;
+      } else {
+        i1 = 0; j1 = 1; k1 = 0; i2 = 1; j2 = 1; k2 = 0;
+      }
+    }
+
+    const x1 = x0 - i1 + G3;
+    const y1 = y0 - j1 + G3;
+    const z1 = z0 - k1 + G3;
+    const x2 = x0 - i2 + 2.0 * G3;
+    const y2 = y0 - j2 + 2.0 * G3;
+    const z2 = z0 - k2 + 2.0 * G3;
+    const x3 = x0 - 1.0 + 3.0 * G3;
+    const y3 = y0 - 1.0 + 3.0 * G3;
+    const z3 = z0 - 1.0 + 3.0 * G3;
+
+    const ii = i & 255;
+    const jj = j & 255;
+    const kk = k & 255;
+
+    let t0 = 0.6 - x0 * x0 - y0 * y0 - z0 * z0;
+    if (t0 >= 0) {
+      const gi0 = PERM_MOD12[ii + PERM[jj + PERM[kk]]] * 3;
+      t0 *= t0;
+      n0 = t0 * t0 * (GRAD3[gi0] * x0 + GRAD3[gi0 + 1] * y0 + GRAD3[gi0 + 2] * z0);
+    }
+
+    let t1 = 0.6 - x1 * x1 - y1 * y1 - z1 * z1;
+    if (t1 >= 0) {
+      const gi1 = PERM_MOD12[ii + i1 + PERM[jj + j1 + PERM[kk + k1]]] * 3;
+      t1 *= t1;
+      n1 = t1 * t1 * (GRAD3[gi1] * x1 + GRAD3[gi1 + 1] * y1 + GRAD3[gi1 + 2] * z1);
+    }
+
+    let t2 = 0.6 - x2 * x2 - y2 * y2 - z2 * z2;
+    if (t2 >= 0) {
+      const gi2 = PERM_MOD12[ii + i2 + PERM[jj + j2 + PERM[kk + k2]]] * 3;
+      t2 *= t2;
+      n2 = t2 * t2 * (GRAD3[gi2] * x2 + GRAD3[gi2 + 1] * y2 + GRAD3[gi2 + 2] * z2);
+    }
+
+    let t3 = 0.6 - x3 * x3 - y3 * y3 - z3 * z3;
+    if (t3 >= 0) {
+      const gi3 = PERM_MOD12[ii + 1 + PERM[jj + 1 + PERM[kk + 1]]] * 3;
+      t3 *= t3;
+      n3 = t3 * t3 * (GRAD3[gi3] * x3 + GRAD3[gi3 + 1] * y3 + GRAD3[gi3 + 2] * z3);
+    }
+
+    return 32.0 * (n0 + n1 + n2 + n3);
+  }
+
+  const FIELD_DENSITY = 156;
+  const FIELD_SOFTNESS = 0.7;
+
+  function clamp(v: number, min: number, max: number): number {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  function lerp(a: number, b: number, t: number): number {
+    return a + (b - a) * t;
+  }
+
+  function smoothstep(edge0: number, edge1: number, x: number): number {
+    const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  type RouteKind = "home" | "subpage" | "article";
+
+  function classifyRoute(pathname: string): RouteKind {
+    const p = pathname.replace(/\/+$/, "") || "/";
+    if (p === "/" || p === "/en") return "home";
+    // Article or Note detail reading page (exclude pagination `/blog/page/2`)
+    if (/^(\/en)?\/(blog|notes)\/(?!page\/).+/.test(p)) return "article";
+    return "subpage";
+  }
+
+  interface PersistentEngine {
+    rebindRoute: (isTransition: boolean) => void;
+  }
+
+  function createPersistentEngine(): PersistentEngine | null {
+    const stage = document.querySelector<HTMLElement>("[data-tyndall-stage]");
+    const canvas = document.querySelector<HTMLCanvasElement>("[data-tyndall-canvas]");
+    if (!stage || !canvas) return null;
+
+    // Avoid `desynchronized: true` on a transparent full-viewport backdrop canvas:
+    // on Android Chrome (e.g. Samsung tablets), low-latency overlay swapchains + alpha/destination-out
+    // compositing cause buffer corruption and visual glitches.
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return null;
+
+    const mode: "2.0" = "2.0";
+    const lineCount = FIELD_DENSITY;
+    const softness = FIELD_SOFTNESS;
+
+    let routeKind: RouteKind = classifyRoute(window.location.pathname);
+    let routeAlphaTarget = routeKind === "home" ? 1.0 : routeKind === "article" ? 0.32 : 0.78;
+    let routeAlpha = routeAlphaTarget;
+    let routeRetreatTarget = routeKind === "article" ? 1.0 : 0.0;
+    let routeRetreat = routeRetreatTarget;
+    let subpageTiltTarget = routeKind === "home" ? 0.0 : 1.0;
+    let subpageTilt = subpageTiltTarget;
+
+    // Pre-cached offscreen silence masks (rebuilt ONLY on init / resize / route change -> ZERO per-frame gradient allocations!)
+    const corridorMaskCanvas = document.createElement("canvas");
+    corridorMaskCanvas.width = 256;
+    corridorMaskCanvas.height = 128;
+    const corridorMaskCtx = corridorMaskCanvas.getContext("2d");
+
+    // Reusable 256×128 scratch canvas to punch a 180px circular pointer-reveal exemption out of corridorMaskCanvas
+    const corridorWorkCanvas = document.createElement("canvas");
+    corridorWorkCanvas.width = 256;
+    corridorWorkCanvas.height = 128;
+    const corridorWorkCtx = corridorWorkCanvas.getContext("2d");
+
+    // Pre-cached smooth radial feather stamp (drawn ONCE on boot for Hero sanctuaries & 180px pointer optical reveal)
+    const radialStampCanvas = document.createElement("canvas");
+    radialStampCanvas.width = 128;
+    radialStampCanvas.height = 128;
+    {
+      const rCtx = radialStampCanvas.getContext("2d");
+      if (rCtx) {
+        const g = rCtx.createRadialGradient(64, 64, 14, 64, 64, 64);
+        g.addColorStop(0, "rgba(0,0,0,1)");
+        g.addColorStop(0.56, "rgba(0,0,0,0.74)");
+        g.addColorStop(0.84, "rgba(0,0,0,0.24)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        rCtx.fillStyle = g;
+        rCtx.fillRect(0, 0, 128, 128);
+      }
+    }
+
+    let currentCorridorTarget = 0;
+    let currentCorridorStrength = 0;
+    let pointerReveal = 0;
+    let lastPointerMoveTs = 0;
+
+    // Cross-route Optical Wave Sweep animation state
+    let sweepProgress = 2.0; // > 1.3 means inactive
+
+    let vw = window.innerWidth;
+    let vh = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let isMobile = vw <= 768;
+    const finePointer = window.matchMedia("(pointer: fine)");
+
+    // ── Coupled 2D Spring-Damper Membrane Grid ────────────────────────────
+    const GX = 46;
+    const GY = 26;
+    const GCOUNT = GX * GY;
+    const sDx = new Float32Array(GCOUNT);
+    const sDy = new Float32Array(GCOUNT);
+    const sVx = new Float32Array(GCOUNT);
+    const sVy = new Float32Array(GCOUNT);
+    const sEnergy = new Float32Array(GCOUNT);
+    const sLapX = new Float32Array(GCOUNT);
+    const sLapY = new Float32Array(GCOUNT);
+
+    const MAX_LINES = 160;
+    const SAMPLES = isMobile ? 56 : 68;
+    const STRIDE = SAMPLES + 1;
+    const posX = new Float32Array(MAX_LINES * STRIDE);
+    const posY = new Float32Array(MAX_LINES * STRIDE);
+    const lineCrest = new Float32Array(MAX_LINES);
+    const lineEnergy = new Float32Array(MAX_LINES);
+
+    // Dual-Mode Particles (Darkroom dust motes / Daylight micro-crystals)
+    const MOTE_COUNT = 28;
+    interface DustMote {
+      u: number;
+      v: number;
+      speed: number;
+      radius: number;
+      phase: number;
+      twinkleSpeed: number;
+      hueMix: number;
+    }
+    const motes: DustMote[] = [];
+    {
+      let ms = 918273;
+      const rand = () => {
+        ms = (ms * 16807) % 2147483647;
+        return (ms - 1) / 2147483646;
+      };
+      for (let i = 0; i < MOTE_COUNT; i++) {
+        const rv = (rand() + rand() - 1) * 0.78;
+        motes.push({
+          u: rand(),
+          v: rv,
+          speed: 0.0045 + rand() * 0.0075,
+          radius: 0.65 + rand() * 0.95,
+          phase: rand() * Math.PI * 2,
+          twinkleSpeed: 0.6 + rand() * 1.1,
+          hueMix: rand(),
+        });
+      }
+    }
+
+    // ── Dynamic Per-Route DOM Targets (refreshed cleanly on astro:page-load) ─
+    interface TextMaskTarget {
+      el: HTMLElement;
+      padX: number;
+      padY: number;
+      lightErase: number;
+      darkErase: number;
+    }
+    let textMaskTargets: TextMaskTarget[] = [];
+
+    interface FocusGroup {
+      container: HTMLElement;
+      items: Array<{ el: HTMLElement; focusAlpha: number; lastX: number; lastY: number }>;
+      activeEl: HTMLElement | null;
+      enableIsland: boolean;
+    }
+    let focusGroups: FocusGroup[] = [];
+
+    // Floating-island fluid deflection state
+    let islandMix = 0;
+    let islandCx = vw * 0.5;
+    let islandCy = vh * 0.5;
+    let islandRx = 200;
+    let islandRy = 140;
+
+    interface StringDividerState {
+      wrap: HTMLElement;
+      mainPath: SVGPathElement;
+      glowPath: SVGPathElement;
+      echoPath: SVGPathElement;
+      vbH: number;
+      midY: number;
+      cxNorm: number;
+      targetCxNorm: number;
+      cy: number;
+      vy: number;
+      scrollBow: number;
+      scrollBowVel: number;
+      grabbed: boolean;
+      energy: number;
+      settled: boolean;
+      lastSnapTime: number;
+    }
+    let stringDividers: StringDividerState[] = [];
+
+    // Weightless Scroll-Velocity DOM Inertia Columns (disabled on article reading pages!)
+    interface InertiaItem {
+      el: HTMLElement;
+      mass: number;
+      offsetY: number;
+      velY: number;
+      active: boolean;
+    }
+    let inertiaItems: InertiaItem[] = [];
+
+    // Home-only micro-physics
+    let nowPulseCanvas: HTMLCanvasElement | null = null;
+    let nowPulseCtx: CanvasRenderingContext2D | null = null;
+    let nowCardEl: HTMLElement | null = null;
+    let nowPulseW = 96;
+    let nowPulseH = 22;
+    let nowResonance = 0;
+    let nowPhase = 0;
+
+    interface StackItemState {
+      el: HTMLElement;
+      ox: number;
+      oy: number;
+      vx: number;
+      vy: number;
+      glow: number;
+      phaseX: number;
+      phaseY: number;
+      freq: number;
+    }
+    let currentCardEl: HTMLElement | null = null;
+    let stackItems: StackItemState[] = [];
+
+    interface MagneticItem {
+      el: HTMLElement;
+      maxDeg: number;
+      maxPull: number;
+      rx: number;
+      ry: number;
+      vrx: number;
+      vry: number;
+      tx: number;
+      ty: number;
+      vtx: number;
+      vty: number;
+      active: boolean;
+    }
+    let magneticItems: MagneticItem[] = [];
+    let routeObservers: MutationObserver[] = [];
+
+    // Subpage-specific micro-physics
+    let heatmapGridEl: HTMLElement | null = null;
+    let heatmapCells: HTMLElement[] = [];
+    let heatmapActive = false;
+    let travelRollEl: HTMLElement | null = null;
+    let travelRollLastTop = 0;
+    let travelRollCleanup: (() => void) | null = null;
+
+    // Runtime globals
+    let pageHidden = document.hidden;
+    // IMPORTANT: When user explicitly has `2.0 动态丝线` active, NEVER let OS `prefers-reduced-motion` silently kill 2.0 physics!
+    // (Users wanting static zero-motion can switch cleanly to `1.0 纯净原版` via the HUD capsule.)
+    const prefersReducedMotion = false;
+
+    const checkDark = () =>
+      document.documentElement.classList.contains("dark") ||
+      document.documentElement.getAttribute("data-theme") === "dark";
+    let targetDark = checkDark() ? 1 : 0;
+    let darkMix = targetDark;
+
+    let lastScrollY = window.scrollY;
+    let scrollVelocity = 0;
+    let smoothScrollVel = 0;
+    let scrollSurge = 0;
+    let scrollSurgePhase = 0;
+
+    let pointerInWindow = false;
+    let pointerActive = false;
+    let prevPtrX = 0;
+    let prevPtrY = 0;
+    let ptrX = -9999;
+    let ptrY = -9999;
+    let ptrVx = 0;
+    let ptrVy = 0;
+
+    let rafId = 0;
+    let lastTs = 0;
+    let simTime = 14.2;
+
+    const sizeSubCanvas = (c: HTMLCanvasElement, w: number, h: number) => {
+      const rw = Math.max(1, Math.round(w));
+      const rh = Math.max(1, Math.round(h));
+      const tw = Math.round(rw * dpr);
+      const th = Math.round(rh * dpr);
+      if (c.width !== tw || c.height !== th) {
+        c.width = tw;
+        c.height = th;
+      }
+      return { w: rw, h: rh };
+    };
+
+    const syncModeDom = () => {
+      document.documentElement.setAttribute("data-tyndall-mode", mode);
+      document.documentElement.setAttribute("data-tyndall-route", routeKind);
+      stage.dataset.mode = mode;
+    };
+
+    // Rebuild cached Content Corridor Silence Mask ONLY on init / resize / route change
+    const rebuildCorridorMask = () => {
+      if (!corridorMaskCtx) return;
+      const mw = corridorMaskCanvas.width;
+      const mh = corridorMaskCanvas.height;
+
+      // Resolve target content column width (760px ~ 1040px matching each route's main column)
+      let colW = 960;
+      const colEl =
+        document.querySelector<HTMLElement>(
+          ".post-container article, .blog-list-container, .notebook-library, .friends-container, .lab-container, .memos-container, .home-extensions-inner, .roll .grid",
+        );
+      if (colEl) {
+        const cr = colEl.getBoundingClientRect();
+        if (cr.width > 300) {
+          colW = clamp(cr.width - 24, 760, 1040);
+        }
+      } else if (routeKind === "article") {
+        colW = 780;
+      }
+
+      // On narrower screens, keep clean readable corridor while still letting outer edges breathe
+      const effectiveColW = Math.min(colW, vw * 0.88);
+      const featherPx = clamp(vw * 0.11, 120, 180);
+
+      const leftCore = clamp((vw - effectiveColW) * 0.5 / vw, 0.02, 0.42);
+      const rightCore = 1 - leftCore;
+      const leftOuter = clamp(leftCore - featherPx / vw, 0, leftCore - 0.01);
+      const rightOuter = clamp(rightCore + featherPx / vw, rightCore + 0.01, 1);
+
+      // 1. Multi-stop smoothstep horizontal corridor mask (0% outside -> 100% across central content column)
+      // On narrow mobile screens where content fills the viewport width, keep a uniform mask so no bright edge seam appears
+      corridorMaskCtx.globalCompositeOperation = "source-over";
+      corridorMaskCtx.clearRect(0, 0, mw, mh);
+
+      if (isMobile) {
+        corridorMaskCtx.fillStyle = "rgba(0,0,0,1)";
+        corridorMaskCtx.fillRect(0, 0, mw, mh);
+      } else {
+        const hGrad = corridorMaskCtx.createLinearGradient(0, 0, mw, 0);
+        hGrad.addColorStop(0, "rgba(0,0,0,0)");
+        if (leftOuter > 0.002) hGrad.addColorStop(leftOuter, "rgba(0,0,0,0)");
+        hGrad.addColorStop(lerp(leftOuter, leftCore, 0.25), "rgba(0,0,0,0.16)");
+        hGrad.addColorStop(lerp(leftOuter, leftCore, 0.5), "rgba(0,0,0,0.50)");
+        hGrad.addColorStop(lerp(leftOuter, leftCore, 0.78), "rgba(0,0,0,0.88)");
+        hGrad.addColorStop(leftCore, "rgba(0,0,0,1)");
+        hGrad.addColorStop(rightCore, "rgba(0,0,0,1)");
+        hGrad.addColorStop(lerp(rightCore, rightOuter, 0.22), "rgba(0,0,0,0.88)");
+        hGrad.addColorStop(lerp(rightCore, rightOuter, 0.5), "rgba(0,0,0,0.50)");
+        hGrad.addColorStop(lerp(rightCore, rightOuter, 0.75), "rgba(0,0,0,0.16)");
+        if (rightOuter < 0.998) hGrad.addColorStop(rightOuter, "rgba(0,0,0,0)");
+        hGrad.addColorStop(1, "rgba(0,0,0,0)");
+
+        corridorMaskCtx.fillStyle = hGrad;
+        corridorMaskCtx.fillRect(0, 0, mw, mh);
+      }
+
+      // 2. Smooth vertical feather envelope (leaves top header margin & bottom floor softly breathing)
+      corridorMaskCtx.globalCompositeOperation = "destination-in";
+      const vGrad = corridorMaskCtx.createLinearGradient(0, 0, 0, mh);
+      vGrad.addColorStop(0, "rgba(0,0,0,0.22)");
+      vGrad.addColorStop(0.11, "rgba(0,0,0,1)");
+      vGrad.addColorStop(0.84, "rgba(0,0,0,1)");
+      vGrad.addColorStop(0.95, "rgba(0,0,0,0.68)");
+      vGrad.addColorStop(1, "rgba(0,0,0,0.34)");
+      corridorMaskCtx.fillStyle = vGrad;
+      corridorMaskCtx.fillRect(0, 0, mw, mh);
+
+      corridorMaskCtx.globalCompositeOperation = "source-over";
+    };
+
+    const measureCanvasSizes = () => {
+      vw = window.innerWidth;
+      vh = window.innerHeight;
+      isMobile = vw <= 768;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.round(vw * dpr);
+      canvas.height = Math.round(vh * dpr);
+      canvas.style.width = `${vw}px`;
+      canvas.style.height = `${vh}px`;
+
+      rebuildCorridorMask();
+
+      if (nowPulseCanvas) {
+        const sized = sizeSubCanvas(nowPulseCanvas, 96, 22);
+        nowPulseW = sized.w;
+        nowPulseH = sized.h;
+      }
+    };
+
+    // Build sliding 1px optical indicator for `/friends/` filter bar
+    const initFriendsOpticalFilter = () => {
+      const nav = document.querySelector<HTMLElement>(".friends-container .filter-nav");
+      if (!nav || nav.dataset.opticalFilterBound === "true") return;
+      nav.dataset.opticalFilterBound = "true";
+
+      let indicator = nav.querySelector<HTMLElement>(".filter-optical-indicator");
+      if (!indicator) {
+        indicator = document.createElement("span");
+        indicator.className = "filter-optical-indicator";
+        indicator.setAttribute("aria-hidden", "true");
+        nav.appendChild(indicator);
+      }
+
+      const moveIndicator = () => {
+        const active = nav.querySelector<HTMLElement>(".filter-pill.active");
+        if (!active || !indicator) return;
+        const navRect = nav.getBoundingClientRect();
+        const btnRect = active.getBoundingClientRect();
+        if (btnRect.width <= 0) return;
+        indicator.style.width = `${btnRect.width.toFixed(1)}px`;
+        indicator.style.transform = `translate3d(${(btnRect.left - navRect.left).toFixed(1)}px, 0, 0)`;
+      };
+
+      nav.addEventListener("click", () => requestAnimationFrame(moveIndicator));
+      window.addEventListener("resize", moveIndicator, { passive: true });
+      requestAnimationFrame(moveIndicator);
+    };
+
+    // Scan current route DOM without tearing down persistent engine
+    const scanPageDom = () => {
+      // Disconnect any route-scoped MutationObservers
+      routeObservers.forEach((o) => o.disconnect());
+      routeObservers = [];
+      travelRollCleanup?.();
+      travelRollCleanup = null;
+
+      // 1. Collect interactive elastic SVG string dividers on current page
+      stringDividers = [];
+      document.querySelectorAll<HTMLElement>("[data-tyndall-string]").forEach((wrap) => {
+        const mainPath = wrap.querySelector<SVGPathElement>("[data-string-main]");
+        const glowPath = wrap.querySelector<SVGPathElement>("[data-string-glow]");
+        const echoPath = wrap.querySelector<SVGPathElement>("[data-string-echo]");
+        if (!mainPath || !glowPath || !echoPath) return;
+        const vbH = Number(wrap.dataset.vbH) || 88;
+        stringDividers.push({
+          wrap,
+          mainPath,
+          glowPath,
+          echoPath,
+          vbH,
+          midY: vbH * 0.5,
+          cxNorm: 0.5,
+          targetCxNorm: 0.5,
+          cy: 0,
+          vy: 0,
+          scrollBow: 0,
+          scrollBowVel: 0,
+          grabbed: false,
+          energy: 0,
+          settled: true,
+          lastSnapTime: 0,
+        });
+      });
+
+      // 2. Collect Hero/Intro focal text sanctuaries (subpages & below-fold use the cached Corridor Silence Mask!)
+      const maskConfigs: Array<{ sel: string; padX: number; padY: number; lightErase: number; darkErase: number }> = [
+        { sel: ".manifesto", padX: 74, padY: 52, lightErase: 0.84, darkErase: 0.74 },
+        { sel: ".social-info-horizontal", padX: 38, padY: 26, lightErase: 0.64, darkErase: 0.54 },
+        { sel: ".intro-line", padX: 54, padY: 42, lightErase: 0.78, darkErase: 0.68 },
+      ];
+
+      const collectMasks = () => {
+        textMaskTargets = [];
+        for (const cfg of maskConfigs) {
+          const el = document.querySelector<HTMLElement>(cfg.sel);
+          if (el) textMaskTargets.push({ el, padX: cfg.padX, padY: cfg.padY, lightErase: cfg.lightErase, darkErase: cfg.darkErase });
+        }
+      };
+      collectMasks();
+
+      // 3. Collect Focus Groups (Bento, Blog list, Friends matrix, Memos stream)
+      const collectFocusGroups = () => {
+        focusGroups = [];
+        const defs: Array<{ containerSel: string; itemSel: string; island: boolean }> = [
+          { containerSel: ".personality-flow-container .bento-grid", itemSel: ".card", island: true },
+          { containerSel: ".blog-posts-section", itemSel: ".blog-post-item", island: false },
+          { containerSel: ".archive-matrix", itemSel: ".archive-cell", island: true },
+          { containerSel: ".friends-grid", itemSel: ".friend-card", island: true },
+          { containerSel: "#memos-content", itemSel: ".memo-card", island: true },
+        ];
+        for (const def of defs) {
+          const container = document.querySelector<HTMLElement>(def.containerSel);
+          if (!container) continue;
+          const items = Array.from(container.querySelectorAll<HTMLElement>(def.itemSel)).map((el) => ({
+            el,
+            focusAlpha: 0,
+            lastX: -999,
+            lastY: -999,
+          }));
+          focusGroups.push({ container, items, activeEl: null, enableIsland: def.island });
+        }
+      };
+      collectFocusGroups();
+
+      // 3b. Keep hairline grids (Bento / Notes / Friends / Memos) rock-steady with ZERO vertical shear
+      const collectInertiaItems = () => {
+        for (const it of inertiaItems) {
+          if (it.active && it.el.isConnected) it.el.style.transform = "";
+        }
+        inertiaItems = [];
+      };
+      collectInertiaItems();
+
+      // Watch async Memos DOM population so newly fetched `.memo-card` items register immediately!
+      const memosEl = document.getElementById("memos-content");
+      if (memosEl) {
+        const mo = new MutationObserver(() => {
+          collectFocusGroups();
+          collectInertiaItems();
+          collectMasks();
+        });
+        mo.observe(memosEl, { childList: true });
+        routeObservers.push(mo);
+      }
+
+      // 4. Home micro-physics targets
+      nowPulseCanvas = document.querySelector<HTMLCanvasElement>("[data-tyndall-now-pulse]");
+      nowPulseCtx = nowPulseCanvas?.getContext("2d", { alpha: true }) || null;
+      nowCardEl = nowPulseCanvas?.closest<HTMLElement>(".card--now") || null;
+
+      currentCardEl = document.getElementById("current-card");
+      stackItems = currentCardEl
+        ? Array.from(currentCardEl.querySelectorAll<HTMLElement>(".stack-link")).map((el, idx) => ({
+            el,
+            ox: 0,
+            oy: 0,
+            vx: 0,
+            vy: 0,
+            glow: 0,
+            phaseX: idx * 1.37 + 0.4,
+            phaseY: idx * 2.11 + 1.1,
+            freq: 0.55 + ((idx * 37) % 100) / 220,
+          }))
+        : [];
+
+      magneticItems = [];
+      const regSet = new WeakSet<HTMLElement>();
+      const addMag = (el: HTMLElement | null, maxDeg: number, maxPull: number) => {
+        if (!el || regSet.has(el)) return;
+        regSet.add(el);
+        magneticItems.push({ el, maxDeg, maxPull, rx: 0, ry: 0, vrx: 0, vry: 0, tx: 0, ty: 0, vtx: 0, vty: 0, active: false });
+      };
+      // Keep foreground copy & chips anchored cleanly on the grid (zero squeezing/pulling);
+      // restrict subtle gaze depth solely to decorative watermark & in-place 3D book cover tilt.
+      addMag(document.querySelector<HTMLElement>(".card--hobby .gear-watermark-wrap"), 0, 2.5);
+
+      const readingCard = document.querySelector<HTMLElement>(".card--reading");
+      const scanBook = () => {
+        const bl = readingCard?.querySelector<HTMLElement>(".book-link") || null;
+        if (bl) addMag(bl, 4.0, 0);
+      };
+      scanBook();
+      if (readingCard) {
+        const ro = new MutationObserver(() => scanBook());
+        ro.observe(readingCard, { childList: true, subtree: true });
+        routeObservers.push(ro);
+      }
+
+      // 5. Subpage micro-physics targets
+      heatmapGridEl = document.querySelector<HTMLElement>(".writing-heatmap .heatmap-grid");
+      heatmapCells = heatmapGridEl ? Array.from(heatmapGridEl.querySelectorAll<HTMLElement>(".heatmap-cell")) : [];
+
+      // Travel internal scroll container coupling
+      travelRollEl = document.querySelector<HTMLElement>(".travel-page .roll");
+      if (travelRollEl) {
+        travelRollLastTop = travelRollEl.scrollTop;
+        const onRollScroll = () => {
+          if (!travelRollEl) return;
+          const st = travelRollEl.scrollTop;
+          const delta = st - travelRollLastTop;
+          travelRollLastTop = st;
+          scrollVelocity = clamp(scrollVelocity * 0.45 + delta * 0.55, -90, 90);
+        };
+        travelRollEl.addEventListener("scroll", onRollScroll, { passive: true });
+        const ref = travelRollEl;
+        travelRollCleanup = () => ref.removeEventListener("scroll", onRollScroll);
+      }
+
+      initFriendsOpticalFilter();
+      measureCanvasSizes();
+    };
+
+    // Directional Optical Wave Sweep pulse (route transition OR travel 3D prism turn)
+    let sweepDir = 1;
+    let sweepGain = 1.0;
+
+    const triggerRouteSweep = (dir = 1, gain = 1.0) => {
+      if (prefersReducedMotion) return;
+      sweepDir = dir >= 0 ? 1 : -1;
+      sweepGain = clamp(gain, 0.35, 1.5);
+      sweepProgress = -0.15;
+    };
+
+    const applyRouteSweep = (dt: number) => {
+      if (sweepProgress > 1.25) return;
+      const prev = sweepProgress;
+      sweepProgress += dt * 1.65;
+      const curPos = sweepDir > 0 ? sweepProgress : 1 - sweepProgress;
+      const prevPos = sweepDir > 0 ? prev : 1 - prev;
+      const gxPos = clamp(curPos * (GX - 1), 0, GX - 1);
+      const prevGx = clamp(prevPos * (GX - 1), 0, GX - 1);
+      const minGx = Math.max(0, Math.floor(Math.min(prevGx, gxPos) - 2));
+      const maxGx = Math.min(GX - 1, Math.ceil(Math.max(prevGx, gxPos) + 2));
+
+      for (let gy = 0; gy < GY; gy++) {
+        const vNorm = (gy / (GY - 1)) * 2 - 1;
+        const envY = Math.exp(-vNorm * vNorm * 2.2);
+        const row = gy * GX;
+        for (let gx = minGx; gx <= maxGx; gx++) {
+          const dist = Math.abs(gx - gxPos);
+          const w = Math.exp(-dist * dist * 0.45) * envY * sweepGain;
+          const idx = row + gx;
+          sVy[idx] += Math.sin(sweepProgress * Math.PI * 2 + gy * 0.22) * w * 26;
+          sVx[idx] += sweepDir * w * 18;
+          sEnergy[idx] = Math.min(0.6, sEnergy[idx] + w * 0.26);
+        }
+      }
+    };
+
+    // ── High-Viscosity Deep-Water Silk Pointer Force Field (Deadzone + Overdamped 10px~16px Wake) ──
+    const POINTER_DEADZONE = 7.5; // Ignore tiny normal reading micro-movements
+
+    const injectPointerWake = (x0: number, y0: number, x1: number, y1: number, vx: number, vy: number, boost = 1.0) => {
+      const speed = Math.hypot(vx, vy);
+      if (speed < POINTER_DEADZONE && boost <= 1.0) return;
+
+      // Smooth ramp above velocity deadzone so intentional gestures enter gently without sudden snap
+      const effSpeed = Math.min(Math.max(0, speed - POINTER_DEADZONE), 34);
+      if (effSpeed < 0.1 && boost <= 1.0) return;
+
+      const radius = isMobile ? 96 : lerp(110, 140, softness);
+      const invR2 = 1.0 / (radius * radius);
+      const steps = Math.min(3, Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 42)));
+
+      const dirX = vx / Math.max(speed, 0.001);
+      const dirY = vy / Math.max(speed, 0.001);
+      const cvx = dirX * effSpeed;
+      const cvy = dirY * effSpeed;
+
+      // Restrained deep-water silk push -> smoothly crests at 10px~16px max displacement
+      const routeGain = routeKind === "article" ? 0.35 : 1.0;
+      const forceGain = (lerp(0.42, 0.62, softness) * boost * routeGain) / steps;
+
+      for (let st = 0; st < steps; st++) {
+        const frac = steps === 1 ? 1 : (st + 1) / steps;
+        const px = lerp(x0, x1, frac);
+        const py = lerp(y0, y1, frac);
+
+        const minGx = Math.max(0, Math.floor(((px - radius) / vw) * (GX - 1)));
+        const maxGx = Math.min(GX - 1, Math.ceil(((px + radius) / vw) * (GX - 1)));
+        const minGy = Math.max(0, Math.floor(((py - radius) / vh) * (GY - 1)));
+        const maxGy = Math.min(GY - 1, Math.ceil(((py + radius) / vh) * (GY - 1)));
+
+        for (let gy = minGy; gy <= maxGy; gy++) {
+          const ny = (gy / (GY - 1)) * vh;
+          const dy = ny - py;
+          const dy2 = dy * dy;
+          const rowOff = gy * GX;
+          for (let gx = minGx; gx <= maxGx; gx++) {
+            const nx = (gx / (GX - 1)) * vw;
+            const dx = nx - px;
+            const d2 = dx * dx + dy2;
+            if (d2 > radius * radius) continue;
+
+            const w = Math.exp(-d2 * invR2 * 2.45);
+            const idx = rowOff + gx;
+            let fx = cvx * w * forceGain * 2.1;
+            let fy = cvy * w * forceGain * 2.1;
+            const cross = (dx * -dirY + dy * dirX) / radius;
+            const bow = Math.exp(-d2 * invR2 * 2.9) * cross * effSpeed * forceGain * 1.45;
+            fx += -dirY * bow;
+            fy += dirX * bow;
+
+            sVx[idx] += fx;
+            sVy[idx] += fy;
+            sEnergy[idx] = Math.min(0.65, sEnergy[idx] + w * Math.min(effSpeed * 0.024, 0.32) * boost);
+          }
+        }
+      }
+    };
+
+    // Gentle fluid ripple injected into TyndallField whenever an elastic SVG string snaps
+    const injectStringSurge = (px: number, py: number, dirY: number, strength: number) => {
+      const rx = isMobile ? 130 : 210;
+      const ry = isMobile ? 88 : 120;
+      const minGx = Math.max(0, Math.floor(((px - rx) / vw) * (GX - 1)));
+      const maxGx = Math.min(GX - 1, Math.ceil(((px + rx) / vw) * (GX - 1)));
+      const minGy = Math.max(0, Math.floor(((py - ry) / vh) * (GY - 1)));
+      const maxGy = Math.min(GY - 1, Math.ceil(((py + ry) / vh) * (GY - 1)));
+      const amp = clamp(strength * 2.4, 24, 64);
+
+      for (let gy = minGy; gy <= maxGy; gy++) {
+        const ny = (gy / (GY - 1)) * vh;
+        const dyN = (ny - py) / ry;
+        const rowOff = gy * GX;
+        for (let gx = minGx; gx <= maxGx; gx++) {
+          const nx = (gx / (GX - 1)) * vw;
+          const dxN = (nx - px) / rx;
+          const d2 = dxN * dxN + dyN * dyN;
+          if (d2 > 1.6) continue;
+          const w = Math.exp(-d2 * 2.2);
+          const idx = rowOff + gx;
+          sVy[idx] += dirY * amp * w;
+          sVx[idx] += dxN * amp * 0.25 * w;
+          sEnergy[idx] = Math.min(0.7, sEnergy[idx] + w * 0.42);
+        }
+      }
+    };
+
+    const injectPluck = (px: number, py: number) => {
+      const radius = isMobile ? 105 : 140;
+      const invR2 = 1.0 / (radius * radius);
+      const minGx = Math.max(0, Math.floor(((px - radius) / vw) * (GX - 1)));
+      const maxGx = Math.min(GX - 1, Math.ceil(((px + radius) / vw) * (GX - 1)));
+      const minGy = Math.max(0, Math.floor(((py - radius) / vh) * (GY - 1)));
+      const maxGy = Math.min(GY - 1, Math.ceil(((py + radius) / vh) * (GY - 1)));
+
+      for (let gy = minGy; gy <= maxGy; gy++) {
+        const ny = (gy / (GY - 1)) * vh;
+        const dy = ny - py;
+        const rowOff = gy * GX;
+        for (let gx = minGx; gx <= maxGx; gx++) {
+          const nx = (gx / (GX - 1)) * vw;
+          const dx = nx - px;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > radius * radius) continue;
+          const dist = Math.sqrt(d2) + 0.001;
+          const ring = Math.exp(-d2 * invR2 * 2.2) * (1 - 0.35 * (dist / radius));
+          const idx = rowOff + gx;
+          const amp = lerp(38, 56, softness) * ring;
+          sVx[idx] += (dx / dist) * amp * 0.5;
+          sVy[idx] += (dy / dist) * amp;
+          sEnergy[idx] = Math.min(0.65, sEnergy[idx] + ring * 0.42);
+        }
+      }
+    };
+
+    const checkStringPlucks = (y0: number, y1: number, x1: number, vy: number) => {
+      const now = performance.now();
+      for (const sd of stringDividers) {
+        if (!sd.wrap.isConnected) continue;
+        const r = sd.wrap.getBoundingClientRect();
+        if (r.width <= 0 || r.bottom < -40 || r.top > vh + 40) continue;
+
+        const midY = r.top + r.height * 0.5;
+        const withinX = x1 >= r.left - 8 && x1 <= r.right + 8;
+        const distY = y1 - midY;
+        const absDistY = Math.abs(distY);
+        const crossed = withinX && (y0 - midY) * (y1 - midY) <= 0 && Math.abs(y1 - y0) > 0.5;
+
+        if (!withinX) {
+          if (sd.grabbed) {
+            sd.grabbed = false;
+            sd.energy = Math.min(0.55, sd.energy + 0.2);
+            sd.settled = false;
+          }
+          continue;
+        }
+
+        const uX = clamp((x1 - r.left) / r.width, 0.06, 0.94);
+
+        // Cross-frame line intersection: subtle, taut optical deflection (3px~7.5px, crisp damped settle)
+        if (crossed && Math.abs(vy) >= 4.0 && now - sd.lastSnapTime > 110) {
+          sd.grabbed = false;
+          sd.lastSnapTime = now;
+          sd.targetCxNorm = uX;
+          sd.cxNorm = uX;
+          const dir = vy >= 0 ? 1 : -1;
+          const snapAmp = clamp(3.0 + Math.abs(vy) * 0.1, 3.2, 7.5);
+          sd.cy = dir * snapAmp;
+          sd.vy = clamp(vy * 2.0, -65, 65);
+          sd.energy = clamp(0.45 + Math.abs(vy) * 0.012, 0.45, 0.72);
+          sd.settled = false;
+          injectStringSurge(x1, midY, dir, snapAmp * 0.25);
+          continue;
+        }
+
+        // Catch & gently flex the taut optical wire (±12px restrained capture corridor)
+        if (sd.grabbed) {
+          sd.targetCxNorm = uX;
+          if (absDistY > 12) {
+            // Release smoothly from current deflection with crisp high-damping settle (no exaggerated bounce)
+            sd.grabbed = false;
+            sd.lastSnapTime = now;
+            const dir = distY >= 0 ? 1 : -1;
+            const releaseAmp = clamp(Math.abs(sd.cy), 3.0, 8.0);
+            sd.cy = dir * releaseAmp;
+            sd.vy = clamp(vy * 1.8, -55, 55);
+            sd.energy = Math.max(sd.energy, 0.62);
+            sd.settled = false;
+            injectStringSurge(x1, midY, dir, releaseAmp * 0.25);
+          } else {
+            sd.cy = clamp(distY * 0.45, -7.5, 7.5);
+            sd.vy = clamp(vy * 1.6, -45, 45);
+            sd.energy = Math.max(sd.energy, clamp(absDistY / 16, 0.24, 0.65));
+            sd.settled = false;
+          }
+        } else if ((absDistY < 12 || crossed) && now - sd.lastSnapTime > 110) {
+          sd.grabbed = true;
+          sd.targetCxNorm = uX;
+          sd.cxNorm = uX;
+          sd.cy = clamp(distY * 0.42 + clamp(vy * 0.12, -4, 4), -7.5, 7.5);
+          sd.energy = Math.max(sd.energy, 0.34);
+          sd.settled = false;
+        }
+      }
+    };
+
+    // Overdamped Deep-Water Silk physics: zero high-frequency jelly jitter, silky 1.2s~1.8s smooth return!
+    const stepFieldPhysics = (dt: number) => {
+      const stiffness = lerp(4.8, 2.4, softness);
+      const damping = lerp(6.2, 4.0, softness); // zeta > 1.25 -> strictly overdamped silk, zero bounce!
+      const coupling = lerp(4.2, 7.8, softness);
+      const energyDecay = Math.exp(-dt * lerp(1.35, 0.85, softness));
+
+      const substeps = dt > 0.018 ? 2 : 1;
+      const h = dt / substeps;
+
+      for (let sub = 0; sub < substeps; sub++) {
+        for (let gy = 1; gy < GY - 1; gy++) {
+          const row = gy * GX;
+          for (let gx = 1; gx < GX - 1; gx++) {
+            const idx = row + gx;
+            sLapX[idx] = sDx[idx - 1] + sDx[idx + 1] + sDx[idx - GX] + sDx[idx + GX] - 4 * sDx[idx];
+            sLapY[idx] = sDy[idx - 1] + sDy[idx + 1] + sDy[idx - GX] + sDy[idx + GX] - 4 * sDy[idx];
+          }
+        }
+        for (let i = 0; i < GCOUNT; i++) {
+          const ax = -stiffness * sDx[i] - damping * sVx[i] + coupling * sLapX[i];
+          const ay = -stiffness * sDy[i] - damping * sVy[i] + coupling * sLapY[i];
+          sVx[i] += ax * h;
+          sVy[i] += ay * h;
+          // Smooth silk displacement envelope (restrained horizontal shift prevents any self-folding)
+          sDx[i] = clamp(sDx[i] + sVx[i] * h, -13, 13);
+          sDy[i] = clamp(sDy[i] + sVy[i] * h, -16, 16);
+        }
+      }
+      for (let i = 0; i < GCOUNT; i++) sEnergy[i] *= energyDecay;
+    };
+
+    let outSx = 0, outSy = 0, outSe = 0;
+    const sampleSpring = (x: number, y: number) => {
+      const fx = clamp((x / vw) * (GX - 1), 0, GX - 1.0001);
+      const fy = clamp((y / vh) * (GY - 1), 0, GY - 1.0001);
+      const ix = fx | 0;
+      const iy = fy | 0;
+      const tx = fx - ix;
+      const ty = fy - iy;
+      const i00 = iy * GX + ix;
+      const i10 = i00 + 1;
+      const i01 = i00 + GX;
+      const i11 = i01 + 1;
+      const w00 = (1 - tx) * (1 - ty);
+      const w10 = tx * (1 - ty);
+      const w01 = (1 - tx) * ty;
+      const w11 = tx * ty;
+      outSx = sDx[i00] * w00 + sDx[i10] * w10 + sDx[i01] * w01 + sDx[i11] * w11;
+      outSy = sDy[i00] * w00 + sDy[i10] * w10 + sDy[i01] * w01 + sDy[i11] * w11;
+      outSe = sEnergy[i00] * w00 + sEnergy[i10] * w10 + sEnergy[i01] * w01 + sEnergy[i11] * w11;
+    };
+
+    // ── Locked 3D Silk Wavefront + Scroll-Surge Phase Evolution + Island Deflection ──
+    let ptX = 0, ptY = 0, ptEnergy = 0;
+    const evalRibbonPoint = (u: number, v: number, t: number, scrollPhase: number, stretch: number, surgeAmt: number, surgeDir: number) => {
+      // On portrait mobile (vh > vw), diagonal ribbon normal shear projects ~0.45*vh horizontally;
+      // scale horizontal overscan with vh as well so every strand always enters/exits cleanly off-screen.
+      const overscanX = Math.max(vw * 0.09, vh * (isMobile ? 0.36 : 0.12));
+      const startX = -overscanX;
+      const spanX = vw + overscanX * 2;
+      const baseX = startX + u * spanX;
+
+      // Serene deep-sea wavefront: scroll coupling attenuated -70% (max extra heave <= 6.5px, calm phase drift)
+      const pitchOsc = Math.sin(scrollPhase * 0.45) * vh * 0.036;
+      const slopeStartY = vh * lerp(isMobile ? 0.14 : 0.27, isMobile ? 0.22 : 0.35, subpageTilt) + pitchOsc;
+      const slopeEndY = vh * lerp(isMobile ? 0.84 : 0.73, isMobile ? 0.94 : 0.89, subpageTilt) - pitchOsc;
+
+      const sCurve =
+        Math.sin(u * Math.PI * 1.45 - 0.35 + t * 0.08 + scrollPhase * 0.52) *
+        vh *
+        (lerp(0.052, 0.088, subpageTilt) + surgeAmt * 0.009);
+      const surgeHeave = -surgeDir * 6.5 * Math.sin(u * Math.PI);
+      const baseY = lerp(slopeStartY, slopeEndY, u) + sCurve + surgeHeave;
+
+      const dxAxis = spanX;
+      const dyAxis = slopeEndY - slopeStartY;
+      const axisLen = Math.hypot(dxAxis, dyAxis);
+      const tanX = dxAxis / axisLen;
+      const tanY = dyAxis / axisLen;
+      const normX = -tanY;
+      const normY = tanX;
+
+      const freqScale = 1.0 / (1.0 + stretch * 0.09);
+      const uNoise = u * freqScale;
+
+      const z1 = t * 0.055 + scrollPhase * 0.34;
+      const z2 = t * 0.09 + 3.1 + scrollPhase * 0.42;
+      const zTwist = t * 0.045 + 7.3 + scrollPhase * 0.28;
+
+      const n1 = simplex3(uNoise * 1.68 - t * 0.085, v * 0.88 + t * 0.025, z1);
+      const n2 = simplex3(uNoise * 3.35 + 5.2 - t * 0.12, v * 1.75 - 1.9, z2);
+      const nTwist = simplex3(uNoise * 1.12 + 2.4 - t * 0.06, 0.35, zTwist);
+
+      const envelope = 0.76 + 0.24 * Math.sin(u * Math.PI);
+      const wingSpread = lerp(1.0, 1.16, subpageTilt);
+      const ribbonHalf =
+        Math.min(vh * (isMobile ? 0.21 : 0.242), 264) * wingSpread * envelope * (1 + surgeAmt * 0.03);
+
+      const phasePsi = uNoise * 3.15 - 0.6 - t * 0.15 + nTwist * 1.9 + scrollPhase * 0.72;
+      const causticFold = Math.sin(Math.PI * v + phasePsi) * (0.25 + surgeAmt * 0.02);
+      const secondaryFold = Math.sin(Math.PI * 1.85 * v - phasePsi * 0.65 + n2 * 0.95) * (0.065 + surgeAmt * 0.008);
+      const twist = 0.52 * Math.sin(uNoise * 2.55 - t * 0.13 + nTwist * 0.85 + scrollPhase * 0.32) + 0.22 * n1;
+      const cosT = Math.cos(twist);
+      const sinT = Math.sin(twist);
+
+      const waveAmp = ribbonHalf * (0.42 + 0.12 * Math.sin(u * Math.PI)) * (1 + surgeAmt * 0.07);
+      const height3D = (0.72 * n1 + 0.28 * n2) * waveAmp;
+
+      const foldedV = v * (0.62 + 0.38 * cosT) + causticFold + secondaryFold;
+      const perpOffset = foldedV * ribbonHalf + height3D * (1.0 - 0.16 * v * v);
+      const tangOffset = (v * 0.16 * sinT + causticFold * 0.22 * cosT) * ribbonHalf + height3D * 0.1;
+
+      let x = baseX + normX * perpOffset + tanX * tangOffset;
+      let y = baseY + normY * perpOffset + tanY * tangOffset;
+
+      // Article immersive reading mode: softly part filaments toward left & right margins (C∞ smooth)
+      if (routeRetreat > 0.01) {
+        const centerDist = (x - vw * 0.5) / Math.max(vw * 0.38, 220);
+        const retreatBell = Math.exp(-centerDist * centerDist * 1.4) * routeRetreat;
+        y += Math.tanh(v * 2.4) * retreatBell * vh * 0.15;
+      }
+
+      // Floating-island laminar deflection around hovered editorial sector / friend / memo (C∞ smooth, zero cliff/fold)
+      if (islandMix > 0.005) {
+        const idx = (x - islandCx) / (islandRx * 1.25);
+        const idy = (y - islandCy) / (islandRy * 1.32);
+        const ir2 = idx * idx + idy * idy;
+        if (ir2 < 4.0) {
+          const bell = Math.exp(-ir2 * 1.35) * islandMix;
+          x += idx * bell * 8;
+          y += idy * bell * 26;
+        }
+      }
+
+      sampleSpring(x, y);
+      ptX = x + outSx;
+      ptY = y + outSy;
+      ptEnergy = outSe;
+    };
+
+    const renderMainField = (dt: number, sy: number, stretch: number) => {
+      if (!prefersReducedMotion) {
+        applyRouteSweep(dt);
+        stepFieldPhysics(dt);
+      }
+
+      const scrollPhase = sy * 0.00072 + scrollSurgePhase;
+      const surgeAmt = clamp(Math.abs(scrollSurge) / 90, 0, 0.55);
+      const surgeDir = clamp(scrollSurge / 90, -0.75, 0.75);
+      const N = Math.min(MAX_LINES, Math.max(48, Math.round(isMobile ? lineCount * 0.62 : lineCount)));
+
+      for (let i = 0; i < N; i++) {
+        const v = (i / (N - 1)) * 2 - 1;
+        const rowBase = i * STRIDE;
+        let energySum = 0;
+
+        for (let j = 0; j <= SAMPLES; j++) {
+          const u = j / SAMPLES;
+          evalRibbonPoint(u, v, simTime, scrollPhase, stretch, surgeAmt, surgeDir);
+          posX[rowBase + j] = ptX;
+          posY[rowBase + j] = ptY;
+          energySum += ptEnergy;
+        }
+        lineEnergy[i] = energySum / (SAMPLES + 1);
+      }
+
+      const nominalGap = (Math.min(vh * (isMobile ? 0.21 : 0.242), 264) * 2) / Math.max(N - 1, 1);
+      for (let i = 0; i < N; i++) {
+        const prevI = i > 0 ? i - 1 : i;
+        const nextI = i < N - 1 ? i + 1 : i;
+        const prevBase = prevI * STRIDE;
+        const nextBase = nextI * STRIDE;
+        let compressionAccum = 0;
+        let samplesChecked = 0;
+
+        for (let j = 6; j <= SAMPLES - 6; j += 3) {
+          const dx = posX[nextBase + j] - posX[prevBase + j];
+          const dy = posY[nextBase + j] - posY[prevBase + j];
+          const gap = Math.hypot(dx, dy) * 0.5;
+          const ratio = clamp(1.0 - gap / (nominalGap * 1.15), 0, 1);
+          compressionAccum += ratio * ratio;
+          samplesChecked++;
+        }
+        lineCrest[i] = clamp((compressionAccum / Math.max(samplesChecked, 1)) * 1.85, 0, 1);
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, vw, vh);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const isDarkActive = darkMix > 0.5;
+      ctx.globalCompositeOperation = isDarkActive ? "lighter" : "source-over";
+
+      for (let i = 0; i < N; i++) {
+        const v = (i / (N - 1)) * 2 - 1;
+        const edgeFade = Math.pow(Math.max(0, 1 - v * v), 0.72);
+        const crest = lineCrest[i];
+        const energy = lineEnergy[i];
+
+        const lw = clamp(lerp(0.58, 0.52, darkMix) + crest * 0.25 + edgeFade * 0.07 + energy * 0.05 + surgeAmt * 0.02, 0.52, 0.9);
+        ctx.lineWidth = lw;
+
+        // Light Mode: Daylight Prismatic Dispersion (calm, zero glare flash; <=10% scroll luminance gain)
+        const dispWeight = clamp(crest * 1.25 + energy * 0.75 + surgeAmt * 0.12, 0, 1);
+        const specPos = clamp(
+          (v * 0.5 + 0.5) * 1.12 - 0.06 + Math.sin(v * 3.2 + simTime * 0.16 + crest * 1.4) * 0.09,
+          0,
+          1,
+        );
+        let prR: number, prG: number, prB: number, prAlphaBoost: number;
+        if (specPos < 0.48) {
+          const k = specPos / 0.48;
+          prR = lerp(72, 124, k);
+          prG = lerp(145, 92, k);
+          prB = lerp(220, 230, k);
+          prAlphaBoost = lerp(0.16, 0.22, k);
+        } else {
+          const k = (specPos - 0.48) / 0.52;
+          prR = lerp(124, 210, k);
+          prG = lerp(92, 130, k);
+          prB = lerp(230, 175, k);
+          prAlphaBoost = lerp(0.22, 0.12, k);
+        }
+
+        const lightR = lerp(110, prR, dispWeight * 0.94);
+        const lightG = lerp(115, prG, dispWeight * 0.94);
+        const lightB = lerp(145, prB, dispWeight * 0.94);
+        const lightAlpha =
+          (0.115 + edgeFade * 0.045 + crest * prAlphaBoost + energy * 0.07 + surgeAmt * 0.018) *
+          (0.38 + 0.62 * edgeFade) *
+          routeAlpha;
+
+        // Dark Mode: Midnight Darkroom Starlight & Lavender (serene, <=10% luminance modulation)
+        const violetTint = clamp(0.28 + 0.42 * (0.5 + 0.5 * v) + crest * 0.22 + energy * 0.08, 0, 1);
+        const darkR = lerp(224, 174, violetTint) + crest * 18 + energy * 10;
+        const darkG = lerp(229, 138, violetTint) + crest * 20 + energy * 10;
+        const darkB = lerp(248, 242, violetTint) + crest * 6 + energy * 4;
+        const darkAlpha =
+          (0.078 + edgeFade * 0.055 + crest * 0.072 + energy * 0.045 + surgeAmt * 0.014) *
+          (0.32 + 0.68 * edgeFade) *
+          routeAlpha;
+
+        const r = Math.round(clamp(lerp(lightR, darkR, darkMix), 0, 255));
+        const g = Math.round(clamp(lerp(lightG, darkG, darkMix), 0, 255));
+        const b = Math.round(clamp(lerp(lightB, darkB, darkMix), 0, 255));
+        const alpha = clamp(lerp(lightAlpha, darkAlpha, darkMix), 0.008, isDarkActive ? 0.22 : 0.35);
+
+        ctx.strokeStyle = `rgba(${r},${g},${b},${alpha.toFixed(4)})`;
+
+        const rowBase = i * STRIDE;
+        ctx.beginPath();
+        ctx.moveTo(posX[rowBase], posY[rowBase]);
+        for (let j = 1; j < SAMPLES; j++) {
+          const cx = posX[rowBase + j];
+          const cy = posY[rowBase + j];
+          const nx = posX[rowBase + j + 1];
+          const ny = posY[rowBase + j + 1];
+          ctx.quadraticCurveTo(cx, cy, (cx + nx) * 0.5, (cy + ny) * 0.5);
+        }
+        ctx.lineTo(posX[rowBase + SAMPLES], posY[rowBase + SAMPLES]);
+        ctx.stroke();
+      }
+
+      // Advance dual-mode particles
+      for (let m = 0; m < MOTE_COUNT; m++) {
+        const mote = motes[m];
+        if (!prefersReducedMotion) {
+          mote.u += mote.speed * dt * (1 + stretch * 0.6);
+          if (mote.u > 1.04) mote.u -= 1.08;
+        }
+      }
+
+      if (darkMix > 0.08 && routeAlpha > 0.25) {
+        ctx.globalCompositeOperation = "lighter";
+        for (let m = 0; m < MOTE_COUNT; m++) {
+          const mote = motes[m];
+          const uClamped = clamp(mote.u, 0, 1);
+          evalRibbonPoint(uClamped, mote.v, simTime, scrollPhase, stretch, surgeAmt, surgeDir);
+          const endFade = smoothstep(0.02, 0.16, uClamped) * (1 - smoothstep(0.84, 0.98, uClamped));
+          const twinkle = 0.55 + 0.45 * Math.sin(simTime * mote.twinkleSpeed + mote.phase);
+          const mAlpha = darkMix * endFade * twinkle * (0.34 + ptEnergy * 0.35) * routeAlpha;
+          if (mAlpha < 0.015) continue;
+
+          const mr = Math.round(lerp(240, 198, mote.hueMix));
+          const mg = Math.round(lerp(242, 174, mote.hueMix));
+          const mb = Math.round(lerp(255, 250, mote.hueMix));
+
+          ctx.fillStyle = `rgba(${mr},${mg},${mb},${(mAlpha * 0.24).toFixed(4)})`;
+          ctx.beginPath();
+          ctx.arc(ptX, ptY, mote.radius * 2.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = `rgba(${mr},${mg},${mb},${mAlpha.toFixed(4)})`;
+          ctx.beginPath();
+          ctx.arc(ptX, ptY, mote.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const lightMix = 1 - darkMix;
+      if (lightMix > 0.08 && routeAlpha > 0.25) {
+        ctx.globalCompositeOperation = "source-over";
+        const crystalCount = 22;
+        for (let m = 0; m < crystalCount; m++) {
+          const mote = motes[m];
+          const uClamped = clamp(mote.u, 0, 1);
+          evalRibbonPoint(uClamped, mote.v * 0.82, simTime, scrollPhase, stretch, surgeAmt, surgeDir);
+          const endFade = smoothstep(0.04, 0.18, uClamped) * (1 - smoothstep(0.82, 0.96, uClamped));
+          const twinkle = 0.42 + 0.58 * Math.sin(simTime * mote.twinkleSpeed * 0.9 + mote.phase);
+          const cAlpha = lightMix * endFade * twinkle * (0.42 + ptEnergy * 0.35) * routeAlpha;
+          if (cAlpha < 0.025) continue;
+
+          let cr: number, cg: number, cb: number;
+          if (mote.hueMix < 0.48) { cr = 124; cg = 92; cb = 230; }
+          else if (mote.hueMix < 0.84) { cr = 72; cg = 145; cb = 220; }
+          else { cr = 208; cg = 128; cb = 172; }
+
+          if (m % 2 === 0) {
+            const arm = 3.2 + mote.radius * 2.1;
+            ctx.strokeStyle = `rgba(${cr},${cg},${cb},${(cAlpha * 0.68).toFixed(4)})`;
+            ctx.lineWidth = 0.62;
+            ctx.beginPath();
+            ctx.moveTo(ptX - arm, ptY);
+            ctx.lineTo(ptX + arm, ptY);
+            ctx.moveTo(ptX, ptY - arm);
+            ctx.lineTo(ptX, ptY + arm);
+            ctx.stroke();
+
+            ctx.fillStyle = `rgba(${cr},${cg},${cb},${Math.min(0.88, cAlpha * 1.15).toFixed(4)})`;
+            ctx.beginPath();
+            ctx.arc(ptX, ptY, 0.95, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.strokeStyle = `rgba(${cr},${cg},${cb},${(cAlpha * 0.55).toFixed(4)})`;
+            ctx.lineWidth = 0.58;
+            ctx.beginPath();
+            ctx.arc(ptX, ptY, 2.4 + mote.radius * 1.3, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = `rgba(${cr},${cg},${cb},${(cAlpha * 0.92).toFixed(4)})`;
+            ctx.beginPath();
+            ctx.arc(ptX, ptY, 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // ── Content Corridor Silence Mask (subtle, anti-glare pointer reveal only on intentional sweep) ──
+      ctx.globalCompositeOperation = "destination-out";
+
+      // Keep corridor calm during scroll (max 10% attenuation, zero distracting luminance flash!)
+      const effectiveCorridor = currentCorridorStrength * (1 - clamp(surgeAmt * 0.12, 0, 0.10));
+      if (effectiveCorridor > 0.006) {
+        if (pointerReveal > 0.015 && corridorWorkCtx && pointerInWindow && vw > 0 && vh > 0) {
+          const mw = corridorWorkCanvas.width;
+          const mh = corridorWorkCanvas.height;
+          corridorWorkCtx.globalCompositeOperation = "source-over";
+          corridorWorkCtx.globalAlpha = 1;
+          corridorWorkCtx.clearRect(0, 0, mw, mh);
+          corridorWorkCtx.drawImage(corridorMaskCanvas, 0, 0);
+
+          // Restrained 0.34 max optical reveal so text never gets a bright spotlight flash underneath!
+          corridorWorkCtx.globalCompositeOperation = "destination-out";
+          corridorWorkCtx.globalAlpha = clamp(pointerReveal * 0.34, 0, 0.36);
+          const revealR = 142;
+          const sx = (ptrX / vw) * mw;
+          const syScaled = (ptrY / vh) * mh;
+          const rxScaled = (revealR / vw) * mw;
+          const ryScaled = (revealR / vh) * mh;
+          corridorWorkCtx.drawImage(
+            radialStampCanvas,
+            sx - rxScaled,
+            syScaled - ryScaled,
+            rxScaled * 2,
+            ryScaled * 2,
+          );
+          corridorWorkCtx.globalAlpha = 1;
+          corridorWorkCtx.globalCompositeOperation = "source-over";
+
+          ctx.globalAlpha = clamp(effectiveCorridor, 0, 0.96);
+          ctx.drawImage(corridorWorkCanvas, 0, 0, vw, vh);
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.globalAlpha = clamp(effectiveCorridor, 0, 0.96);
+          ctx.drawImage(corridorMaskCanvas, 0, 0, vw, vh);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      // 2. Hero Manifesto / Social / Intro feathered sanctuaries using pre-cached radial stamp
+      for (let tIdx = 0; tIdx < textMaskTargets.length; tIdx++) {
+        const target = textMaskTargets[tIdx];
+        if (!target.el.isConnected) continue;
+        const r = target.el.getBoundingClientRect();
+        if (r.width <= 4 || r.height <= 4) continue;
+        if (r.bottom + target.padY < 0 || r.top - target.padY > vh) continue;
+
+        const cx = r.left + r.width * 0.5;
+        const cy = r.top + r.height * 0.5;
+        const rx = r.width * 0.5 + (isMobile ? target.padX * 0.65 : target.padX);
+        const ry = Math.min(r.height * 0.5, vh * 0.9) + (isMobile ? target.padY * 0.7 : target.padY);
+        const maxErase = lerp(target.lightErase, target.darkErase, darkMix);
+
+        ctx.globalAlpha = maxErase;
+        ctx.drawImage(radialStampCanvas, cx - rx, cy - ry, rx * 2, ry * 2);
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    };
+
+    // ── Generic Focus Groups & Floating-Island Deflection ─────────────────
+    const updateFocusGroups = (dt: number) => {
+      if (focusGroups.length === 0) {
+        islandMix = lerp(islandMix, 0, Math.min(1, dt * 6));
+        return;
+      }
+
+      let foundIslandRect: DOMRect | null = null;
+      const PROX_RADIUS = 240;
+      const alphaLerp = Math.min(1, dt * 11);
+
+      for (const g of focusGroups) {
+        if (!g.container.isConnected) continue;
+        const gr = g.container.getBoundingClientRect();
+        if (gr.bottom < -200 || gr.top > vh + 200) continue;
+
+        const rects = g.items.map((it) => it.el.getBoundingClientRect());
+        let hoveredIdx = -1;
+
+        if (pointerInWindow && finePointer.matches) {
+          for (let i = 0; i < g.items.length; i++) {
+            const r = rects[i];
+            if (r.width <= 0 || r.height <= 0) continue;
+            if (ptrX >= r.left && ptrX <= r.right && ptrY >= r.top && ptrY <= r.bottom) {
+              hoveredIdx = i;
+              break;
+            }
+          }
+        }
+
+        const nextActive = hoveredIdx >= 0 ? g.items[hoveredIdx].el : null;
+        if (nextActive !== g.activeEl) {
+          g.activeEl?.classList.remove("is-focused");
+          g.activeEl = nextActive;
+          g.activeEl?.classList.add("is-focused");
+          g.container.classList.toggle("has-focus", Boolean(g.activeEl));
+        }
+
+        if (hoveredIdx >= 0 && g.enableIsland && !prefersReducedMotion) {
+          foundIslandRect = rects[hoveredIdx];
+        }
+
+        if (!finePointer.matches && !prefersReducedMotion) {
+          const focusLine = vh * 0.46;
+          const focusBand = Math.max(220, vh * 0.32);
+          for (let i = 0; i < g.items.length; i++) {
+            const it = g.items[i];
+            const r = rects[i];
+            if (r.width <= 0 || r.height <= 0) continue;
+            const cy = r.top + r.height * 0.5;
+            const dist = Math.abs(cy - focusLine);
+            const targetAlpha = dist < focusBand ? Math.pow(1 - dist / focusBand, 1.4) * 0.62 : 0;
+            it.focusAlpha = lerp(it.focusAlpha, targetAlpha, alphaLerp);
+            if (it.focusAlpha < 0.004 && targetAlpha === 0) it.focusAlpha = 0;
+            if (it.focusAlpha > 0.003 || it.lastX !== 0.5) {
+              it.el.style.setProperty("--edge-x", "50%");
+              it.el.style.setProperty("--edge-y", "50%");
+              it.lastX = 0.5;
+              it.el.style.setProperty("--focus-alpha", it.focusAlpha.toFixed(3));
+            }
+          }
+          continue;
+        }
+
+        if (!finePointer.matches || prefersReducedMotion) continue;
+
+        for (let i = 0; i < g.items.length; i++) {
+          const it = g.items[i];
+          const r = rects[i];
+          if (r.width <= 0 || r.height <= 0) continue;
+
+          let targetAlpha = 0;
+          const relX = ptrX - r.left;
+          const relY = ptrY - r.top;
+
+          if (pointerInWindow) {
+            const cx = clamp(ptrX, r.left, r.right);
+            const cy = clamp(ptrY, r.top, r.bottom);
+            const edgeDist = Math.hypot(ptrX - cx, ptrY - cy);
+            if (edgeDist < PROX_RADIUS) {
+              targetAlpha = Math.pow(1 - edgeDist / PROX_RADIUS, 1.35);
+            }
+          }
+
+          it.focusAlpha = lerp(it.focusAlpha, targetAlpha, alphaLerp);
+          if (it.focusAlpha < 0.004 && targetAlpha === 0) it.focusAlpha = 0;
+
+          if (it.focusAlpha > 0.003 || Math.abs(it.lastX - relX) > 0.6) {
+            if (it.focusAlpha > 0.003) {
+              it.el.style.setProperty("--edge-x", `${relX.toFixed(1)}px`);
+              it.el.style.setProperty("--edge-y", `${relY.toFixed(1)}px`);
+              it.lastX = relX;
+              it.lastY = relY;
+            }
+            it.el.style.setProperty("--focus-alpha", it.focusAlpha.toFixed(3));
+          }
+        }
+      }
+
+      if (foundIslandRect) {
+        const tCx = foundIslandRect.left + foundIslandRect.width * 0.5;
+        const tCy = foundIslandRect.top + foundIslandRect.height * 0.5;
+        const tRx = Math.max(foundIslandRect.width * 0.5, 100);
+        const tRy = Math.max(foundIslandRect.height * 0.5, 72);
+        const posLerp = Math.min(1, dt * lerp(9.5, 4.8, softness));
+        if (islandMix < 0.02) {
+          islandCx = tCx; islandCy = tCy; islandRx = tRx; islandRy = tRy;
+        } else {
+          islandCx = lerp(islandCx, tCx, posLerp);
+          islandCy = lerp(islandCy, tCy, posLerp);
+          islandRx = lerp(islandRx, tRx, posLerp);
+          islandRy = lerp(islandRy, tRy, posLerp);
+        }
+        islandMix = lerp(islandMix, 1, Math.min(1, dt * lerp(7.5, 3.8, softness)));
+      } else {
+        islandMix = lerp(islandMix, 0, Math.min(1, dt * lerp(6.0, 2.8, softness)));
+      }
+    };
+
+    // ── Interactive Taut Optical SVG String Dividers (Restrained High-Damping Filament) ──
+    const renderStringDividers = (dt: number) => {
+      const k = lerp(220.0, 175.0, softness);
+      const c = lerp(24.0, 21.5, softness); // zeta ~0.81 -> taut critically-damped optical settle, virtually zero bounce
+      const bowK = 48.0;
+      const bowC = 14.5; // zeta > 1.0 -> strictly monotonic scroll bow, zero bounce
+
+      for (const sd of stringDividers) {
+        if (!sd.wrap.isConnected) continue;
+        const r = sd.wrap.getBoundingClientRect();
+        if (r.width <= 0 || r.bottom < -80 || r.top > vh + 80) continue;
+
+        // Whisper-light passive scroll-bow (±2px desktop, ±3.2px touch scroll resonance)
+        const isTouchScroll = !finePointer.matches;
+        const maxBow = isTouchScroll ? 3.2 : 2.0;
+        const targetBow = clamp(-scrollSurge * (isTouchScroll ? 0.042 : 0.024), -maxBow, maxBow);
+        if (isTouchScroll && !prefersReducedMotion && Math.abs(scrollSurge) > 3.5) {
+          const midYPos = r.top + r.height * 0.5;
+          const bandDist = Math.abs(midYPos - vh * 0.48);
+          const bandHalf = vh * 0.24;
+          if (bandDist < bandHalf) {
+            const prox = 1 - bandDist / bandHalf;
+            const scrollEnergy = clamp((Math.abs(scrollSurge) / 52) * prox, 0, 0.52);
+            if (scrollEnergy > sd.energy) {
+              sd.energy = scrollEnergy;
+              sd.settled = false;
+            }
+          }
+        }
+        const hasScrollDisturbance = Math.abs(targetBow) > 0.04 || Math.abs(sd.scrollBow) > 0.03 || Math.abs(sd.scrollBowVel) > 0.06;
+
+        if (sd.settled && !sd.grabbed && !hasScrollDisturbance) continue;
+
+        if (!prefersReducedMotion) {
+          const bAcc = (targetBow - sd.scrollBow) * bowK - sd.scrollBowVel * bowC;
+          sd.scrollBowVel += bAcc * dt;
+          sd.scrollBow = clamp(sd.scrollBow + sd.scrollBowVel * dt, -3.0, 3.0);
+
+          if (!sd.grabbed) {
+            // Release into restrained damped settle (2 substeps for stability)
+            const substeps = 2;
+            const h = dt / substeps;
+            for (let s = 0; s < substeps; s++) {
+              const acc = -k * sd.cy - c * sd.vy;
+              sd.vy += acc * h;
+              sd.cy = clamp(sd.cy + sd.vy * h, -9.5, 9.5);
+            }
+            sd.targetCxNorm = lerp(sd.targetCxNorm, 0.5, Math.min(1, dt * 4.5));
+          }
+          sd.cxNorm = lerp(sd.cxNorm, sd.targetCxNorm, Math.min(1, dt * 14));
+          sd.energy *= Math.exp(-dt * (sd.grabbed ? 1.8 : 4.2));
+        }
+
+        const totalDisp = sd.cy + sd.scrollBow;
+        const moving =
+          sd.grabbed ||
+          Math.abs(totalDisp) > 0.04 ||
+          Math.abs(sd.vy) > 0.08 ||
+          Math.abs(sd.scrollBowVel) > 0.08 ||
+          sd.energy > 0.01;
+
+        if (!moving) {
+          const flat = `M 0,${sd.midY} Q 500,${sd.midY} 1000,${sd.midY}`;
+          sd.mainPath.setAttribute("d", flat);
+          sd.mainPath.setAttribute("stroke-width", "1");
+          sd.glowPath.setAttribute("d", flat);
+          sd.glowPath.setAttribute("opacity", "0");
+          sd.echoPath.setAttribute("d", flat);
+          sd.echoPath.setAttribute("opacity", "0");
+          sd.cy = sd.vy = sd.scrollBow = sd.scrollBowVel = sd.energy = 0;
+          sd.cxNorm = sd.targetCxNorm = 0.5;
+          sd.settled = true;
+          continue;
+        }
+
+        sd.settled = false;
+        const cx = (sd.cxNorm * 1000).toFixed(1);
+        // Quadratic Bézier apex sits at midY + 0.5*(ctrlY - midY), so * 2 yields exact pixel bend
+        const ctrlY = (sd.midY + totalDisp * 2.0).toFixed(2);
+        const pathD = `M 0,${sd.midY} Q ${cx},${ctrlY} 1000,${sd.midY}`;
+        const activeWidth = (1.0 + clamp(sd.energy * 0.16 + Math.abs(totalDisp) / 56, 0, 0.2)).toFixed(2);
+        sd.mainPath.setAttribute("d", pathD);
+        sd.mainPath.setAttribute("stroke-width", activeWidth);
+
+        const glowAlpha = clamp(sd.energy * 0.48 + Math.abs(totalDisp) / 24, 0, 0.56);
+        sd.glowPath.setAttribute("d", pathD);
+        sd.glowPath.setAttribute("opacity", glowAlpha.toFixed(3));
+
+        // Subtle optical echo shimmer (restrained, never a heavy bouncing second arc)
+        const echoCtrlY = (sd.midY - sd.cy * 0.28 + sd.scrollBow * 0.4).toFixed(2);
+        sd.echoPath.setAttribute("d", `M 0,${sd.midY} Q ${cx},${echoCtrlY} 1000,${sd.midY}`);
+        sd.echoPath.setAttribute("opacity", (clamp(sd.energy * 0.12, 0, 0.12)).toFixed(3));
+      }
+    };
+
+    // ── Anti-Motion-Sickness Overdamped DOM Column Breath (4px~8px total shear, ZERO bounce; desktop multi-col only!) ──
+    const updateScrollInertia = (dt: number) => {
+      if (inertiaItems.length === 0) return;
+      if (prefersReducedMotion || routeKind === "article" || vw <= 860 || !finePointer.matches) {
+        for (let i = 0; i < inertiaItems.length; i++) {
+          const it = inertiaItems[i];
+          if (it.active) {
+            it.offsetY = it.velY = 0;
+            it.active = false;
+            it.el.style.transform = "";
+          }
+        }
+        return;
+      }
+      const hasSurge = Math.abs(scrollSurge) > 0.08;
+      // Overdamped spring (zeta = 15.8 / (2 * sqrt(36)) = 1.32 > 1.0) -> rock-steady monotonic settle, ZERO oscillation!
+      const k = 36;
+      const c = 15.8;
+
+      for (let i = 0; i < inertiaItems.length; i++) {
+        const it = inertiaItems[i];
+        if (!it.el.isConnected) continue;
+
+        // Never shift an expanded modal/wiki card
+        if (it.el.classList.contains("is-window")) {
+          if (it.active) {
+            it.offsetY = it.velY = 0;
+            it.active = false;
+            it.el.style.transform = "";
+          }
+          continue;
+        }
+
+        if (!hasSurge && !it.active) continue;
+
+        // Restrained ±4px per column -> 4px~8px total relative breathing difference between left & right columns
+        const targetY = hasSurge ? clamp(scrollSurge * it.mass * 0.14, -4.5, 4.5) : 0;
+        const acc = (targetY - it.offsetY) * k - it.velY * c;
+        it.velY += acc * dt;
+        it.offsetY = clamp(it.offsetY + it.velY * dt, -5.0, 5.0);
+
+        const moving = Math.abs(it.offsetY) > 0.04 || Math.abs(it.velY) > 0.08 || hasSurge;
+        if (moving) {
+          it.active = true;
+          it.el.style.transform = `translate3d(0, ${it.offsetY.toFixed(2)}px, 0)`;
+        } else if (it.active) {
+          it.offsetY = 0;
+          it.velY = 0;
+          it.active = false;
+          it.el.style.transform = "";
+        }
+      }
+    };
+
+    // ── Home + Subpage Micro-Physics inside the SAME rAF ──────────────────
+    const renderNowPulse = (dt: number) => {
+      if (!nowPulseCanvas || !nowPulseCtx || !nowCardEl || !nowPulseCanvas.isConnected) return;
+      const r = nowPulseCanvas.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0 || r.bottom < -40 || r.top > vh + 40) return;
+
+      let targetRes = 0;
+      if (pointerInWindow && finePointer.matches) {
+        const cr = nowCardEl.getBoundingClientRect();
+        const cx = clamp(ptrX, cr.left, cr.right);
+        const cy = clamp(ptrY, cr.top, cr.bottom);
+        const dist = Math.hypot(ptrX - cx, ptrY - cy);
+        if (dist < 220) targetRes = Math.pow(1 - dist / 220, 1.35);
+      } else if (!finePointer.matches && !prefersReducedMotion) {
+        // Organic autonomous optical breathing + subtle scroll response on touch devices
+        targetRes = clamp(0.28 + 0.16 * Math.sin(simTime * 1.15) + Math.abs(scrollSurge) * 0.008, 0.12, 0.72);
+      }
+
+      nowResonance = lerp(nowResonance, targetRes, Math.min(1, dt * 7.5));
+      const isLive = nowCardEl.dataset.state === "live";
+      if (!prefersReducedMotion) nowPhase += dt * (isLive ? 2.4 : 1.4) * lerp(0.55, 1.65, nowResonance);
+
+      const c2d = nowPulseCtx;
+      const w = nowPulseW;
+      const h = nowPulseH;
+      const midY = h * 0.5;
+      c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c2d.clearRect(0, 0, w, h);
+
+      const cr = Math.round(lerp(isLive ? 52 : 124, isLive ? 116 : 210, darkMix));
+      const cg = Math.round(lerp(isLive ? 156 : 92, isLive ? 236 : 204, darkMix));
+      const cb = Math.round(lerp(isLive ? 122 : 230, isLive ? 186 : 248, darkMix));
+
+      const alpha = lerp(0.24, 0.66, nowResonance);
+      const grad = c2d.createLinearGradient(0, 0, w, 0);
+      grad.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+      grad.addColorStop(0.18, `rgba(${cr},${cg},${cb},${alpha.toFixed(4)})`);
+      grad.addColorStop(0.82, `rgba(${cr},${cg},${cb},${alpha.toFixed(4)})`);
+      grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+
+      c2d.strokeStyle = grad;
+      c2d.lineWidth = 0.78;
+      c2d.beginPath();
+      const segs = 36;
+      const amp = 0.55 + nowResonance * (isLive ? 6.8 : 4.6);
+      for (let j = 0; j <= segs; j++) {
+        const u = j / segs;
+        const env = Math.sin(u * Math.PI);
+        const y = midY + (Math.sin(u * 13 - nowPhase * 3.1) * 0.68 + Math.sin(u * 23 + nowPhase * 2.1) * 0.32) * amp * env;
+        if (j === 0) c2d.moveTo(u * w, y);
+        else c2d.lineTo(u * w, y);
+      }
+      c2d.stroke();
+    };
+
+    const updateZeroGravityStack = (dt: number) => {
+      if (!currentCardEl || !currentCardEl.isConnected || stackItems.length === 0 || prefersReducedMotion) return;
+      if (currentCardEl.classList.contains("is-chart")) return;
+      const cardRect = currentCardEl.getBoundingClientRect();
+      if (cardRect.bottom < -60 || cardRect.top > vh + 60) return;
+
+      const isNear =
+        pointerInWindow &&
+        finePointer.matches &&
+        ptrX > cardRect.left - 140 &&
+        ptrX < cardRect.right + 140 &&
+        ptrY > cardRect.top - 140 &&
+        ptrY < cardRect.bottom + 140;
+      const rects = isNear ? stackItems.map((it) => it.el.getBoundingClientRect()) : null;
+
+      // Tactile radial magnetic crowding/repulsion field on hover (zero idle flicker when untouched)
+      const step = Math.min(dt, 0.032);
+      const k = lerp(195, 118, softness);
+      const c = lerp(17.5, 13.5, softness);
+      const R = 132;
+      const isTouchDevice = !finePointer.matches;
+
+      for (let i = 0; i < stackItems.length; i++) {
+        const it = stackItems[i];
+        let tx = 0;
+        let ty = 0;
+        let tGlow = 0;
+        let isCenterHover = false;
+
+        if (rects) {
+          const r = rects[i];
+          const cx = r.left + r.width * 0.5 - it.ox;
+          const cy = r.top + r.height * 0.5 - it.oy;
+          const dx = cx - ptrX;
+          const dy = cy - ptrY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 24) {
+            // Directly hovered center icon stays anchored with subtle magnetic pull & elevates to 1.18x
+            isCenterHover = true;
+            tGlow = 1.0;
+            tx = -dx * 0.14;
+            ty = -dy * 0.14;
+          } else if (dist < R) {
+            const w = Math.pow(1 - dist / R, 1.25);
+            tGlow = w * 0.72;
+            const invD = dist > 0.5 ? 1 / dist : 0;
+            const push = w * 26.5;
+            tx = dx * invD * push + clamp(ptrVx, -24, 24) * w * 0.4;
+            ty = dy * invD * push + clamp(ptrVy, -24, 24) * w * 0.4;
+          }
+        } else if (isTouchDevice && it.el.classList.contains("is-selected")) {
+          isCenterHover = true;
+          tGlow = 1.0;
+        }
+
+        const wasActive =
+          it.glow > 0 ||
+          Math.abs(it.ox) > 0.04 ||
+          Math.abs(it.oy) > 0.04 ||
+          Math.abs(it.vx) > 0.08 ||
+          Math.abs(it.vy) > 0.08;
+
+        if (!wasActive && tGlow === 0 && tx === 0 && ty === 0) continue;
+
+        it.vx += ((tx - it.ox) * k - it.vx * c) * step;
+        it.vy += ((ty - it.oy) * k - it.vy * c) * step;
+        it.ox = clamp(it.ox + it.vx * step, -30, 30);
+        it.oy = clamp(it.oy + it.vy * step, -30, 30);
+
+        it.glow = lerp(it.glow, tGlow, Math.min(1, step * 14));
+        if (it.glow < 0.004 && tGlow === 0) it.glow = 0;
+
+        const isSettled =
+          tGlow === 0 &&
+          it.glow === 0 &&
+          Math.abs(it.ox) < 0.05 &&
+          Math.abs(it.oy) < 0.05 &&
+          Math.abs(it.vx) < 0.1 &&
+          Math.abs(it.vy) < 0.1;
+
+        if (isSettled) {
+          it.ox = it.oy = it.vx = it.vy = 0;
+          it.el.style.transform = "";
+          it.el.style.setProperty("--stack-glow", "0");
+        } else {
+          const scale = isCenterHover ? 1 + it.glow * 0.18 : 1 + it.glow * 0.08;
+          it.el.style.transform = `translate3d(${it.ox.toFixed(2)}px, ${it.oy.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
+          it.el.style.setProperty("--stack-glow", it.glow.toFixed(3));
+        }
+      }
+    };
+
+    const updateMagneticTilt = (dt: number) => {
+      if (magneticItems.length === 0 || !finePointer.matches || prefersReducedMotion) return;
+      const k = lerp(120, 56, softness);
+      const c = lerp(15.5, 8.8, softness);
+
+      for (const m of magneticItems) {
+        if (!m.el.isConnected) continue;
+        // Skip hidden/rotating prism slides so 3D rotation stays 100% crisp
+        const prismSlide = m.el.closest<HTMLElement>("[data-prism-state]");
+        if (prismSlide && prismSlide.dataset.prismState !== "active") continue;
+        const r = m.el.getBoundingClientRect();
+        if (r.width <= 0 || r.bottom < -80 || r.top > vh + 80) continue;
+
+        let tRx = 0, tRy = 0, tTx = 0, tTy = 0;
+        if (pointerInWindow) {
+          const pad = m.maxDeg > 0 ? 4 : 16;
+          if (ptrX >= r.left - pad && ptrX <= r.right + pad && ptrY >= r.top - pad && ptrY <= r.bottom + pad) {
+            const nx = clamp(((ptrX - r.left) / r.width) * 2 - 1, -1, 1);
+            const ny = clamp(((ptrY - r.top) / r.height) * 2 - 1, -1, 1);
+            tRx = -ny * m.maxDeg;
+            tRy = nx * m.maxDeg;
+            tTx = nx * m.maxPull;
+            tTy = ny * m.maxPull;
+          }
+        }
+
+        if (!m.active && tTx === 0 && tTy === 0 && tRx === 0 && tRy === 0) continue;
+
+        m.vrx += ((tRx - m.rx) * k - m.vrx * c) * dt;
+        m.vry += ((tRy - m.ry) * k - m.vry * c) * dt;
+        m.vtx += ((tTx - m.tx) * k - m.vtx * c) * dt;
+        m.vty += ((tTy - m.ty) * k - m.vty * c) * dt;
+        m.rx += m.vrx * dt; m.ry += m.vry * dt; m.tx += m.vtx * dt; m.ty += m.vty * dt;
+
+        const moving = Math.abs(m.rx) > 0.02 || Math.abs(m.ry) > 0.02 || Math.abs(m.tx) > 0.04 || Math.abs(m.ty) > 0.04 || Math.abs(m.vtx) > 0.08 || Math.abs(m.vty) > 0.08;
+        if (moving) {
+          m.active = true;
+          if (m.maxDeg > 0) {
+            m.el.style.transform = `perspective(720px) translate3d(${m.tx.toFixed(2)}px, ${m.ty.toFixed(2)}px, 0) rotateX(${m.rx.toFixed(2)}deg) rotateY(${m.ry.toFixed(2)}deg)`;
+          } else {
+            // Pure GPU translate3d without perspective warp -> keeps serif text 100% razor sharp!
+            m.el.style.transform = `translate3d(${m.tx.toFixed(2)}px, ${m.ty.toFixed(2)}px, 0)`;
+          }
+        } else if (m.active) {
+          m.rx = m.ry = m.tx = m.ty = m.vrx = m.vry = m.vtx = m.vty = 0;
+          m.active = false;
+          m.el.style.transform = "";
+        }
+      }
+    };
+
+    // Lab Heatmap optical particle scale ripple
+    const updateHeatmapRipple = () => {
+      if (!heatmapGridEl || !heatmapGridEl.isConnected || heatmapCells.length === 0 || !finePointer.matches || prefersReducedMotion) return;
+      const gr = heatmapGridEl.getBoundingClientRect();
+      const inside =
+        pointerInWindow &&
+        ptrX >= gr.left - 65 &&
+        ptrX <= gr.right + 65 &&
+        ptrY >= gr.top - 65 &&
+        ptrY <= gr.bottom + 65;
+
+      if (!inside) {
+        if (heatmapActive) {
+          heatmapActive = false;
+          for (const cell of heatmapCells) cell.style.transform = "";
+        }
+        return;
+      }
+
+      heatmapActive = true;
+      const R = 56;
+      for (let i = 0; i < heatmapCells.length; i++) {
+        const cell = heatmapCells[i];
+        const r = cell.getBoundingClientRect();
+        const dx = r.left + r.width * 0.5 - ptrX;
+        const dy = r.top + r.height * 0.5 - ptrY;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < R * R) {
+          const w = Math.pow(1 - Math.sqrt(d2) / R, 1.6);
+          const isZero = cell.classList.contains("level-0");
+          const sc = isZero ? 0.24 + w * 0.16 : 1 + w * 0.22;
+          cell.style.transform = `scale(${sc.toFixed(3)})`;
+        } else if (cell.style.transform) {
+          cell.style.transform = "";
+        }
+      }
+    };
+
+    // ── Single Master Frame Loop ──────────────────────────────────────────
+    const renderAll = (dt: number) => {
+      darkMix = lerp(darkMix, targetDark, Math.min(1, dt * 8.5));
+      if (Math.abs(darkMix - targetDark) < 0.002) darkMix = targetDark;
+
+      routeAlpha = lerp(routeAlpha, routeAlphaTarget, Math.min(1, dt * 4.5));
+      routeRetreat = lerp(routeRetreat, routeRetreatTarget, Math.min(1, dt * 4.2));
+      subpageTilt = lerp(subpageTilt, subpageTiltTarget, Math.min(1, dt * 4.0));
+
+      const sy = travelRollEl && travelRollEl.isConnected ? travelRollEl.scrollTop : window.scrollY;
+
+      // Compute dynamic Content Corridor Silence Mask strength:
+      // - Subpages: 91% clean silence inside central column (100% vivid filaments in side margins!)
+      // - Article reading: 94% sacred reading silence
+      // - Home: 0% on Hero (100% full-bleed showcase), smoothly ramping to 66% below 100dvh Bento zone
+      if (routeKind === "home") {
+        const belowHero = smoothstep(vh * 0.58, vh * 1.38, sy);
+        currentCorridorTarget = belowHero * 0.66;
+      } else if (routeKind === "article") {
+        currentCorridorTarget = 0.94;
+      } else {
+        currentCorridorTarget = 0.91;
+      }
+      currentCorridorStrength = lerp(currentCorridorStrength, currentCorridorTarget, Math.min(1, dt * 7.0));
+      // Gentle local pointer reveal ONLY after intentional sweep (no glare flash under text during normal reading)
+      const ptrRecentlySwept = pointerInWindow && performance.now() - lastPointerMoveTs < 1100;
+      pointerReveal = lerp(pointerReveal, ptrRecentlySwept ? 1 : 0, Math.min(1, dt * (ptrRecentlySwept ? 3.5 : 1.8)));
+      if (pointerReveal < 0.008 && !ptrRecentlySwept) pointerReveal = 0;
+
+      // Calm high-viscosity scroll surge (zero seasick whipsawing)
+      smoothScrollVel = lerp(smoothScrollVel, scrollVelocity, Math.min(1, dt * 6.5));
+      scrollSurge = lerp(scrollSurge, scrollVelocity, Math.min(1, dt * 5.2));
+      scrollVelocity *= Math.exp(-dt * 6.2);
+      if (Math.abs(scrollSurge) < 0.04 && Math.abs(scrollVelocity) < 0.04) {
+        scrollSurge = 0;
+        scrollVelocity = 0;
+      } else if (!prefersReducedMotion) {
+        scrollSurgePhase += scrollSurge * dt * 0.0052;
+      }
+      const stretch = clamp(Math.abs(scrollSurge) * 0.005, 0, 0.32);
+
+      // Slow ambient deep-sea undercurrent by 38% for serene long-session viewing
+      if (!prefersReducedMotion) simTime += dt * 0.62;
+
+      stage.style.opacity = "1";
+
+      updateFocusGroups(dt);
+      updateScrollInertia(dt);
+      renderMainField(dt, sy, stretch);
+      renderStringDividers(dt);
+      renderNowPulse(dt);
+      updateZeroGravityStack(dt);
+      updateMagneticTilt(dt);
+      updateHeatmapRipple();
+    };
+
+    const shouldRunLoop = () => !pageHidden && !prefersReducedMotion;
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const tick = (ts: number) => {
+      rafId = 0;
+      if (!shouldRunLoop()) return;
+      const dt = lastTs ? clamp((ts - lastTs) / 1000, 0.004, 0.032) : 0.016;
+      lastTs = ts;
+      renderAll(dt);
+      if (shouldRunLoop()) rafId = requestAnimationFrame(tick);
+    };
+
+    const startOrRenderOnce = () => {
+      if (prefersReducedMotion) {
+        stopLoop();
+        darkMix = targetDark;
+        routeAlpha = routeAlphaTarget;
+        routeRetreat = routeRetreatTarget;
+        renderAll(0.016);
+        return;
+      }
+      if (shouldRunLoop() && !rafId) {
+        lastTs = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    // ── Singleton Window / Document Listeners (Bound ONCE per session!) ───
+    window.addEventListener(
+      "pointermove",
+      (e: PointerEvent) => {
+        pointerInWindow = true;
+        const nx = e.clientX;
+        const ny = e.clientY;
+        if (!pointerActive) {
+          pointerActive = true;
+          prevPtrX = ptrX = nx;
+          prevPtrY = ptrY = ny;
+          return;
+        }
+        ptrVx = nx - prevPtrX;
+        ptrVy = ny - prevPtrY;
+        ptrX = nx;
+        ptrY = ny;
+        if (Math.hypot(ptrVx, ptrVy) > POINTER_DEADZONE * 1.45) {
+          lastPointerMoveTs = performance.now();
+        }
+        if (!prefersReducedMotion) {
+          injectPointerWake(prevPtrX, prevPtrY, ptrX, ptrY, ptrVx, ptrVy, 1.0);
+          checkStringPlucks(prevPtrY, ptrY, ptrX, ptrVy);
+        }
+        prevPtrX = nx;
+        prevPtrY = ny;
+      },
+      { passive: true },
+    );
+
+    document.addEventListener(
+      "pointerleave",
+      () => {
+        pointerInWindow = false;
+        pointerActive = false;
+        for (const sd of stringDividers) {
+          if (sd.grabbed) {
+            sd.grabbed = false;
+            sd.settled = false;
+          }
+        }
+      },
+      { passive: true },
+    );
+
+    window.addEventListener(
+      "pointerdown",
+      (e: PointerEvent) => {
+        if (prefersReducedMotion) return;
+        if ((e.target as HTMLElement | null)?.closest("a, button")) return;
+        injectPluck(e.clientX, e.clientY);
+      },
+      { passive: true },
+    );
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        const sy = window.scrollY;
+        const delta = sy - lastScrollY;
+        lastScrollY = sy;
+        scrollVelocity = clamp(scrollVelocity * 0.45 + delta * 0.55, -90, 90);
+      },
+      { passive: true },
+    );
+
+    let resizeTimer = 0;
+    window.addEventListener(
+      "resize",
+      () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          measureCanvasSizes();
+          renderAll(0.016);
+        }, 80);
+      },
+      { passive: true },
+    );
+
+    window.addEventListener("tyndall:pulse", ((e: CustomEvent<{ dir?: number; strength?: number }>) => {
+      const dir = e.detail?.dir ?? 1;
+      const strength = e.detail?.strength ?? 0.85;
+      triggerRouteSweep(dir, strength);
+    }) as EventListener);
+
+    document.addEventListener("visibilitychange", () => {
+      pageHidden = document.hidden;
+      if (pageHidden) stopLoop();
+      else startOrRenderOnce();
+    });
+
+    // Observe theme flips on <html> (re-attach on swap if needed; documentElement persists on same doc)
+    const themeObserver = new MutationObserver(() => {
+      targetDark = checkDark() ? 1 : 0;
+      if (prefersReducedMotion) {
+        darkMix = targetDark;
+        renderAll(0.016);
+      }
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme"],
+    });
+
+    const rebindRoute = (isTransition: boolean) => {
+      const nextRoute = classifyRoute(window.location.pathname);
+      routeKind = nextRoute;
+      // Keep full vibrant strength in peripheral margins since Content Corridor Mask silences central text!
+      routeAlphaTarget = routeKind === "home" ? 1.0 : routeKind === "article" ? 0.36 : 0.82;
+      routeRetreatTarget = routeKind === "article" ? 1.0 : 0.0;
+      subpageTiltTarget = routeKind === "home" ? 0.0 : 1.0;
+      targetDark = checkDark() ? 1 : 0;
+      lastScrollY = window.scrollY;
+      scrollVelocity = 0;
+      scrollSurge = 0;
+      islandMix = 0;
+
+      // Snap initial corridor silence strength cleanly on direct load (avoid 1-frame bleed over text)
+      if (!isTransition) {
+        currentCorridorStrength =
+          routeKind === "home"
+            ? smoothstep(vh * 0.58, vh * 1.38, lastScrollY) * 0.66
+            : routeKind === "article"
+              ? 0.94
+              : 0.91;
+      }
+
+      syncModeDom();
+      scanPageDom();
+      if (isTransition) triggerRouteSweep();
+      startOrRenderOnce();
+    };
+
+    // Initial boot
+    rebindRoute(false);
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        measureCanvasSizes();
+        if (prefersReducedMotion) renderAll(0.016);
+      });
+    }
+
+    return { rebindRoute };
+  }
+
+  // Strictly idempotent global singleton across Astro View Transitions
+  const win = window as Window & {
+    __tyndallPersistentEngine?: PersistentEngine | null;
+    __tyndallRouteBound?: boolean;
+  };
+
+  if (!win.__tyndallPersistentEngine) {
+    win.__tyndallPersistentEngine = createPersistentEngine();
+  }
+
+  if (!win.__tyndallRouteBound) {
+    win.__tyndallRouteBound = true;
+    document.addEventListener("astro:after-swap", () => {
+      win.__tyndallPersistentEngine?.rebindRoute(true);
+    });
+    document.addEventListener("astro:page-load", () => {
+      // Re-scan if async content settled or initial non-swap load occurred
+      if (!win.__tyndallPersistentEngine) {
+        win.__tyndallPersistentEngine = createPersistentEngine();
+      } else {
+        win.__tyndallPersistentEngine.rebindRoute(false);
+      }
+    });
+  }
+</script>
+
+<style>
+  .tyndall-field-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    will-change: opacity;
+  }
+
+  .tyndall-field-stage[data-mode="1.0"] {
+    opacity: 0 !important;
+    visibility: hidden;
+  }
+
+  .tyndall-field-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>

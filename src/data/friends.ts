@@ -7,6 +7,7 @@ export interface Friend {
   name: string;
   url: string;
   avatar?: string;
+  isGif?: boolean;
   description: string;
   tags?: string[];
 }

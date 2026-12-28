@@ -1,50 +1,55 @@
 ---
-import bookmarksData from '@data/bookmarks.json';
+import bookmarksFallback from '@data/bookmarks.json';
+import { SITE } from '@data/site';
 
 const { t } = Astro.props;
-
-interface Bookmark {
-  id: string;
-  title: string;
-  url: string;
-  favicon: string | null;
-  tags: string[];
-  note: string | null;
-  createdAt: string;
-}
-
-const bookmarks: Bookmark[] = bookmarksData.bookmarks || [];
-
-function hostname(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
+const copy = Object.fromEntries(
+  ['loading', 'empty', 'error', 'stale', 'updated'].map((key) => [key, t(`lab_bookmarks_${key}`)]),
+);
+const apiUrl = SITE.endpoints.bookmarkApi;
 ---
 
 <div class="bookmark-wall">
+  <bookmark-wall
+    data-api={apiUrl}
+    data-fallback={apiUrl ? '' : JSON.stringify(bookmarksFallback)}
+    data-copy={JSON.stringify(copy)}
+    data-lang={Astro.currentLocale || 'zh'}
+    data-state="loading"
+  >
   <div class="wall-header">
     <h3 class="wall-title">{t('lab_bookmarks_title')}</h3>
+    <div class="wall-tools">
+      <time class="wall-updated" hidden></time>
+      <button class="wall-refresh" type="button" title={t('lab_bookmarks_reload')} aria-label={t('lab_bookmarks_reload')}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 7v5h-5M4 17v-5h5" />
+          <path d="M6.1 7a7 7 0 0 1 11.5-1L20 9M4 15l2.4 3A7 7 0 0 0 17.9 17" />
+        </svg>
+      </button>
+    </div>
   </div>
-  {bookmarks.length === 0 && <p class="wall-empty">{t('lab_bookmarks_empty')}</p>}
-  <div class="bookmark-grid">
-    {bookmarks.map((b) => (
-      <a class="bookmark-card" href={b.url} target="_blank" rel="noopener noreferrer">
+  <p class="wall-message" role="status" aria-live="polite">{t('lab_bookmarks_loading')}</p>
+  <div class="bookmark-grid" aria-busy="true"></div>
+  <noscript>{t('lab_bookmarks_noscript')}</noscript>
+  <template>
+      <a class="bookmark-card" target="_blank" rel="noopener noreferrer">
         <div class="bookmark-favicon">
-          {b.favicon
-            ? <img src={b.favicon} alt="" loading="lazy" />
-            : <span class="favicon-fallback">{hostname(b.url).charAt(0).toUpperCase()}</span>}
+          <img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden />
+          <span class="favicon-fallback"></span>
         </div>
         <div class="bookmark-body">
-          <p class="bookmark-title">{b.title}</p>
-          <p class="bookmark-host">{hostname(b.url)}</p>
+          <p class="bookmark-title"></p>
+          <p class="bookmark-host"></p>
         </div>
       </a>
-    ))}
-  </div>
+  </template>
+  </bookmark-wall>
 </div>
+
+<script>
+  import '@utils/bookmark-wall';
+</script>
 
 <style>
   .bookmark-wall {
@@ -61,8 +66,22 @@ function hostname(url: string): string {
   }
 
   .wall-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
     margin-bottom: 1.25rem;
   }
+
+  bookmark-wall { display: block; }
+  .bookmark-wall [hidden] { display: none !important; }
+  .wall-tools { display: flex; align-items: center; gap: 0.65rem; }
+  .wall-updated { font-size: 0.7rem; color: var(--grey); }
+  .wall-refresh { display: grid; place-items: center; padding: 0.4rem; margin-right: -0.4rem; border: 0; border-radius: 6px; background: none; color: var(--grey); cursor: pointer; }
+  .wall-refresh:hover { color: var(--purple); background: rgba(162, 89, 236, 0.06); }
+  .wall-refresh:disabled { opacity: 0.45; cursor: default; }
+  .wall-refresh:focus-visible, .bookmark-card:focus-visible { outline: 2px solid var(--purple); outline-offset: 4px; }
+  .wall-message { color: var(--grey); font-size: 0.8rem; line-height: 1.5; margin: 0 0 0.75rem; }
 
   .wall-title {
     font-family: var(--font-serif);
@@ -70,11 +89,6 @@ function hostname(url: string): string {
     font-weight: 600;
     color: var(--text);
     margin: 0;
-  }
-
-  .wall-empty {
-    color: var(--grey);
-    font-size: 0.9rem;
   }
 
   .bookmark-grid {
@@ -148,5 +162,10 @@ function hostname(url: string): string {
     color: var(--grey);
     margin: 0;
     font-family: var(--font-mono);
+  }
+
+  @media (max-width: 600px) {
+    .wall-updated { max-width: 8rem; text-align: right; font-size: 0.65rem; }
+    .bookmark-grid { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

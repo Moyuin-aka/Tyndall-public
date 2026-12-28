@@ -1,0 +1,50 @@
+---
+import StringDivider from "@components/StringDivider.astro";
+
+interface Props {
+  subtitle: string;
+  title: string;
+}
+const { subtitle, title } = Astro.props;
+---
+
+<header class="blog-hero">
+  <div class="blog-hero-row">
+    <div class="blog-hero-titles">
+      <p class="blog-hero-subtitle">{subtitle}</p>
+      <h1 class="blog-hero-slogan">{title}</h1>
+    </div>
+    <slot name="action" />
+  </div>
+  <StringDivider variant="hero" />
+</header>
+
+<style>
+  .blog-hero {
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+
+  .blog-hero-subtitle {
+    font-family: var(--font-serif);
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    color: var(--grey);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .blog-hero-slogan {
+    font-family: var(--font-serif);
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  @media (max-width: 768px) {
+    .blog-hero-slogan {
+      font-size: 2.5rem;
+    }
+  }
+</style>

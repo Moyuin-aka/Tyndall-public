@@ -23,9 +23,9 @@ export async function getNowSnapshot(signal?: AbortSignal): Promise<NowSnapshot>
     }
     const item: NowItem | null = activity && Object.hasOwn(kindMeta, activity.kind) ? {
       kind: activity.kind, title: activity.title, source: activity.source,
-      startedAt: activity.startedAt, updated_at: data.receivedAt,
+      startedAt: activity.startedAt, image: activity.image, updated_at: data.receivedAt,
     } : music ? {
-      kind: 'music', title: music.title, source: music.artist || 'Apple Music', updated_at: data.receivedAt,
+      kind: 'music', title: music.title, source: music.artist || 'Apple Music', image: music.image, updated_at: data.receivedAt,
     } : null;
     return { state: item ? 'live' : 'idle', item, music, expiresAt: data.expiresAt };
   } catch {

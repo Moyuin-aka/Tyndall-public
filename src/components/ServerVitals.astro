@@ -1,183 +1,189 @@
 ---
-import serversData from '@data/servers.json';
+import serversFallback from '@data/servers.json';
+import { SITE } from '@data/site';
 
 const { t } = Astro.props;
-
-interface HistoryPoint {
-  at: string;
-  cpu: number | null;
-  mem: number | null;
-  disk: number | null;
-}
-
-interface System {
-  id: string;
-  name: string;
-  status: string;
-  cpu: number | null;
-  mem: number | null;
-  disk: number | null;
-  updated: string;
-  history: HistoryPoint[];
-}
-
-const systems: System[] = serversData.systems || [];
-
-const SPARK_W = 120;
-const SPARK_H = 28;
-
-function sparklinePoints(history: HistoryPoint[], key: 'cpu' | 'mem' | 'disk'): string {
-  const values = history.map((h) => h[key] ?? 0);
-  if (values.length === 0) return '';
-  const max = Math.max(100, ...values);
-  const step = SPARK_W / Math.max(1, values.length - 1);
-  return values
-    .map((v, i) => {
-      const x = i * step;
-      const y = SPARK_H - (v / max) * SPARK_H;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
-}
+const copy = Object.fromEntries(
+  ['loading', 'empty', 'error', 'stale', 'updated', 'paused', 'pending', 'history_unavailable', 'steady', 'no_history', 'range']
+    .map((key) => [key, t(`lab_servers_${key}`)]),
+);
+Object.assign(copy, {
+  up: t('status_online'),
+  down: t('status_offline'),
+  unknown: t('status_unknown'),
+});
+const apiUrl = SITE.endpoints.serverApi;
 ---
 
 <div class="server-vitals">
-  <div class="vitals-header">
-    <h3 class="vitals-title">{t('lab_servers_title')}</h3>
-  </div>
-  <div class="vitals-grid">
-    {systems.map((system) => (
-      <div class="vitals-card">
-        <div class="vitals-card-header">
-          <span class={`status-dot ${system.status === 'up' ? 'up' : 'down'}`} />
-          <span class="system-name">{system.name}</span>
+  <server-vitals
+    class="vitals-content"
+    data-api={apiUrl}
+    data-fallback={apiUrl ? '' : JSON.stringify(serversFallback)}
+    data-copy={JSON.stringify(copy)}
+    data-lang={Astro.currentLocale || 'zh'}
+    data-state="loading"
+  >
+    <div class="vitals-header">
+      <h3 class="vitals-title">{t('lab_servers_title')}</h3>
+      <button class="vitals-refresh" type="button" aria-label={t('lab_servers_reload')} title={t('lab_servers_reload')}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 7v5h-5M4 17v-5h5" />
+          <path d="M6.1 7a7 7 0 0 1 11.5-1L20 9M4 15l2.4 3A7 7 0 0 0 17.9 17" />
+        </svg>
+      </button>
+    </div>
+    <p class="vitals-message" role="status" aria-live="polite" hidden></p>
+    <div class="vitals-skeleton" aria-hidden="true">
+      {[0, 1, 2].map(() => <div class="skeleton-row"><span></span><span></span><span></span><span></span></div>)}
+    </div>
+    <div class="vitals-grid" aria-busy="true"></div>
+    <noscript>{t('lab_servers_noscript')}</noscript>
+    <template>
+      <details class="vitals-card">
+        <summary class="vitals-card-summary">
+          <span class="vitals-card-header">
+            <span class="status-dot unknown" aria-hidden="true"></span>
+            <span class="system-name"></span>
+            <span class="system-status" hidden></span>
+          </span>
+          <span class="metric-rows">
+            {(['cpu', 'mem', 'disk'] as const).map((key) => (
+              <span class="metric-row" data-metric={key}>
+                <span class="metric-label">{t(`lab_servers_${key}`)}</span>
+                <span class="metric-value"><span class="metric-number">—</span><span class="metric-unit" hidden>%</span></span>
+                <span class="metric-meter" aria-label={t(`lab_servers_${key}`)}><span class="metric-fill"></span></span>
+              </span>
+            ))}
+          </span>
+          <svg class="vitals-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </summary>
+        <div class="system-history" data-state="idle">
+          <div class="history-grid">
+            {(['cpu', 'mem', 'disk'] as const).map((key) => (
+              <div class="history-metric" data-history={key}>
+                <span class="history-label">{t(`lab_servers_${key}`)}</span>
+                <svg class="sparkline" viewBox="0 0 120 44" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="spark-area" />
+                  <path class="spark-line" />
+                  <circle class="spark-point" r="2" visibility="hidden" />
+                </svg>
+                <span class="metric-range">—</span>
+              </div>
+            ))}
+          </div>
+          <p class="system-updated"></p>
+          <p class="system-history-status" hidden></p>
         </div>
-        <div class="metric-rows">
-          {(['cpu', 'mem', 'disk'] as const).map((key) => (
-            <div class="metric-row">
-              <span class="metric-label">{t(`lab_servers_${key}`)}</span>
-              <svg class="sparkline" viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} preserveAspectRatio="none">
-                <polyline points={sparklinePoints(system.history, key)} class={`spark-${key}`} />
-              </svg>
-              <span class="metric-value">{(system[key] ?? 0).toFixed(1)}%</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    ))}
-  </div>
+      </details>
+    </template>
+  </server-vitals>
 </div>
+
+<script>
+  import '@utils/server-vitals';
+</script>
 
 <style>
   .server-vitals {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     background: rgba(0, 0, 0, 0.02);
     border: 1px solid rgba(0, 0, 0, 0.05);
     border-radius: 20px;
     padding: 1.5rem 1.75rem;
     backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
-
   :global(.dark) .server-vitals {
     background: rgba(255, 255, 255, 0.03);
     border-color: rgba(255, 255, 255, 0.08);
   }
-
-  .vitals-header {
-    margin-bottom: 1.25rem;
+  .vitals-content { display: block; }
+  .vitals-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.7rem; }
+  .vitals-title { font-family: var(--font-serif); font-size: 1.2rem; font-weight: 600; color: var(--text); margin: 0; }
+  .vitals-refresh {
+    display: grid; place-items: center; padding: 0.4rem; margin-right: -0.4rem;
+    border: 0; border-radius: 6px; background: none; color: var(--grey); cursor: pointer;
   }
-
-  .vitals-title {
-    font-family: var(--font-serif);
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: var(--text);
-    margin: 0;
+  .vitals-refresh:hover { color: var(--purple); background: rgba(162, 89, 236, 0.06); }
+  .vitals-refresh:disabled { opacity: 0.45; cursor: default; }
+  .vitals-refresh:focus-visible, .vitals-card-summary:focus-visible { outline: 2px solid var(--purple); outline-offset: 4px; border-radius: 4px; }
+  .vitals-message { margin: 0.8rem 0; color: var(--grey); font-size: 0.75rem; line-height: 1.5; }
+  .vitals-grid { display: block; }
+  .vitals-card { min-width: 0; border-bottom: 1px solid rgba(0, 0, 0, 0.055); }
+  :global(.dark) .vitals-card { border-color: rgba(255, 255, 255, 0.065); }
+  .vitals-card:last-child { border-bottom: 0; }
+  .vitals-card-summary {
+    display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 1.65fr) 14px;
+    align-items: center; gap: 1.75rem; padding: 1.05rem 0;
+    list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
-
-  .vitals-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 1rem;
+  .vitals-card-summary::-webkit-details-marker { display: none; }
+  .vitals-card-summary::marker { content: ''; }
+  .vitals-card-summary:hover .system-name, .vitals-card-summary:hover .vitals-chevron { color: var(--purple); }
+  .vitals-card-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
+  .system-name { min-width: 0; overflow-wrap: anywhere; font-family: var(--font-serif); font-weight: 500; font-size: 0.96rem; color: var(--text); transition: color 0.15s; }
+  .system-status { flex-basis: 100%; padding-left: 0.9rem; color: var(--grey); font-size: 0.65rem; }
+  .status-dot { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: #999; }
+  .status-dot.up { background: #53ae8b; }
+  .status-dot.down { background: #df6971; }
+  .status-dot.unknown { background: #999; }
+  .vitals-chevron { color: var(--grey); opacity: 0.65; transition: transform 0.2s, color 0.15s; }
+  .vitals-card[open] .vitals-chevron { transform: rotate(180deg); }
+  .metric-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem; }
+  .metric-row { --meter-color: var(--purple); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; min-width: 0; }
+  .metric-row[data-level="warning"] { --meter-color: #c39553; }
+  .metric-row[data-level="critical"] { --meter-color: #df6971; }
+  .metric-label { color: var(--grey); font-family: var(--font-serif); font-size: 0.67rem; line-height: 1.2; }
+  .metric-value { display: flex; align-items: baseline; gap: 0.08rem; font-family: var(--font-serif); font-size: 1.22rem; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.3; color: var(--text); }
+  .metric-unit { font-size: 0.65rem; color: var(--grey); font-weight: 400; }
+  .metric-row[data-level="critical"] .metric-value { color: var(--meter-color); }
+  .metric-meter { display: block; height: 2px; border-radius: 2px; overflow: hidden; background: rgba(0, 0, 0, 0.055); margin-top: 0.2rem; }
+  :global(.dark) .metric-meter { background: rgba(255, 255, 255, 0.075); }
+  .metric-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--meter-color); opacity: 0.5; }
+  .metric-row[data-level="critical"] .metric-fill { opacity: 0.9; }
+  .system-history { padding: 0.3rem 0 1.1rem 0.9rem; }
+  .history-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem; }
+  .history-metric { min-width: 0; color: var(--purple); }
+  .history-label { color: var(--grey); font-size: 0.65rem; }
+  .sparkline { display: block; width: 100%; height: 48px; margin: 0.4rem 0; overflow: visible; }
+  .spark-line { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: 0.7; }
+  .spark-area { fill: currentColor; opacity: 0.045; }
+  .spark-point { fill: currentColor; opacity: 0.7; }
+  .metric-range { display: block; min-height: 1em; color: var(--grey); font-size: 0.65rem; font-variant-numeric: tabular-nums; line-height: 1.4; }
+  .system-updated, .system-history-status { margin: 0.65rem 0 0; color: var(--grey); font-size: 0.65rem; line-height: 1.5; }
+  .vitals-card[data-stale="true"] .metric-rows { opacity: 0.55; }
+  .vitals-skeleton { display: none; }
+  .vitals-content[data-state="loading"] .vitals-skeleton { display: block; }
+  .skeleton-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 2rem; padding: 1.25rem 0; }
+  .skeleton-row span { display: block; height: 1.75rem; border-radius: 3px; background: rgba(128, 128, 128, 0.085); animation: breathe 1.8s ease-in-out infinite; }
+  .system-history[data-state="loading"] .sparkline { opacity: 0.35; }
+  .system-history[data-state="loading"] .metric-range { opacity: 0.45; }
+  .system-history[data-state="loading"] .history-metric { background: rgba(128, 128, 128, 0.035); border-radius: 4px; animation: breathe 1.8s ease-in-out infinite; }
+  [hidden] { display: none !important; }
+  @keyframes breathe { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-row span, .system-history[data-state="loading"] .history-metric { animation: none; }
+    .vitals-chevron { transition: none; }
   }
-
-  .vitals-card {
-    border-radius: 14px;
-    background: rgba(0, 0, 0, 0.02);
-    padding: 1rem 1.1rem;
+  @media (max-width: 640px) {
+    .vitals-card-summary { grid-template-columns: minmax(110px, 0.9fr) minmax(0, 1.4fr) 12px; gap: 1rem; }
+    .metric-rows, .history-grid { gap: 0.8rem; }
+    .metric-value { font-size: 1.1rem; }
   }
-
-  :global(.dark) .vitals-card {
-    background: rgba(255, 255, 255, 0.03);
-  }
-
-  .vitals-card-header {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.85rem;
-  }
-
-  .status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    box-shadow: 0 0 6px currentColor;
-  }
-
-  .status-dot.up { background: #2ecc71; color: rgba(46, 204, 113, 0.5); }
-  .status-dot.down { background: #ff5252; color: rgba(255, 82, 82, 0.5); }
-
-  .system-name {
-    font-weight: 600;
-    font-size: 0.95rem;
-    color: var(--text);
-  }
-
-  .metric-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-  }
-
-  .metric-row {
-    display: grid;
-    grid-template-columns: 40px 1fr 44px;
-    align-items: center;
-    gap: 0.6rem;
-  }
-
-  .metric-label {
-    font-size: 0.72rem;
-    color: var(--grey);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .metric-value {
-    font-size: 0.78rem;
-    font-family: var(--font-mono);
-    color: var(--grey);
-    text-align: right;
-  }
-
-  .sparkline {
-    width: 100%;
-    height: 20px;
-  }
-
-  .sparkline polyline {
-    fill: none;
-    stroke-width: 1.6;
-    vector-effect: non-scaling-stroke;
-  }
-
-  .spark-cpu { stroke: #a259ec; }
-  .spark-mem { stroke: #3b82f6; }
-  .spark-disk { stroke: #f59e0b; }
-
-  @media (max-width: 768px) {
-    .vitals-grid {
-      grid-template-columns: 1fr;
-    }
+  @media (max-width: 480px) {
+    .server-vitals { padding: 1.25rem; }
+    .vitals-card-summary { grid-template-columns: minmax(0, 1fr) 14px; gap: 0.7rem; }
+    .vitals-card-header { grid-column: 1; grid-row: 1; }
+    .vitals-chevron { grid-column: 2; grid-row: 1; }
+    .metric-rows { grid-column: 1 / -1; grid-row: 2; gap: 1.2rem; padding-left: 0.9rem; }
+    .metric-row { grid-template-columns: auto 1fr; column-gap: 0.25rem; align-items: baseline; }
+    .metric-value { justify-self: end; font-size: 1.12rem; }
+    .metric-meter { grid-column: 1 / -1; }
+    .history-grid { gap: 0.65rem; }
+    .skeleton-row { grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 0.75rem; }
   }
 </style>

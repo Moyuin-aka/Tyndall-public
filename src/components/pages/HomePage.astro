@@ -1,0 +1,94 @@
+---
+import { useTranslations } from '@utils/ui';
+import Layout from '@layouts/Layout.astro';
+import UserInfo from '@components/UserInfo.astro';
+import PersonalityTagsFlow from '@components/PersonalityTagsFlow.astro';
+import AutoMarquee from '@components/AutoMarquee.astro';
+import StringDivider from '@components/StringDivider.astro';
+import { favorites } from '@data/favorites';
+import { SITE } from '@data/site';
+
+const locale = Astro.currentLocale ?? 'zh';
+const t = useTranslations(locale);
+const desc = locale === 'en' ? SITE.description.en : SITE.description.zh;
+---
+
+<Layout title={t('home_title')} desc={desc}>
+  <main class="home-main">
+    <section class="screen hero">
+      <UserInfo t={t} />
+    </section>
+
+    <section class="home-extensions">
+      <div class="home-extensions-inner">
+        <StringDivider variant="canyon" />
+
+        <section class="home-section traits-section">
+          <PersonalityTagsFlow />
+        </section>
+
+        <StringDivider variant="section" />
+
+        <section class="home-section music-section">
+          <AutoMarquee title={t('album_desc')} items={favorites} />
+        </section>
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<style>
+  main {
+    display: flow-root;
+    position: relative;
+    z-index: 1;
+  }
+
+  .screen {
+    min-height: calc(100vh - 5rem);
+    display: grid;
+    place-items: center;
+    padding: 2rem 0;
+  }
+
+  .home-extensions {
+    position: relative;
+    z-index: 2;
+    background: var(--bg);
+    padding: 2.5rem 0 6rem;
+  }
+
+  .home-extensions-inner {
+    width: min(100%, 1120px);
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .music-section {
+    margin-top: 7rem;
+  }
+
+  .traits-section {
+    position: relative;
+  }
+
+  .music-section :global(.marquee) {
+    max-width: 100%;
+    padding: 0;
+  }
+
+  @media (max-width: 768px) {
+    .home-extensions {
+      padding: 1.5rem 0 5rem;
+    }
+
+    .home-extensions-inner {
+      padding: 0 16px;
+    }
+
+    .music-section {
+      margin-top: 5.25rem;
+    }
+  }
+</style>

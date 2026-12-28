@@ -1,0 +1,30 @@
+name = "tyndall-lab-api"
+main = "worker.js"
+compatibility_date = "2025-10-07"
+workers_dev = true
+preview_urls = false
+keep_vars = true
+
+# Configure secrets via `wrangler secret put` or Cloudflare Dashboard:
+# - BESZEL_EMAIL, BESZEL_PASSWORD
+# - KARAKEEP_API_KEY
+# Optional plaintext vars:
+# - ALLOW_ORIGINS = "https://example.com,https://api.example.com,http://localhost:4321"
+# - BESZEL_URL = "https://servers.example.com"
+# - KARAKEEP_URL = "https://marks.example.com"
+# - KARAKEEP_LIST_ID = ""
+# - BOOKS_URL = "https://books.example.com"
+
+[[routes]]
+pattern = "api.example.com"
+custom_domain = true
+
+[[ratelimits]]
+name = "SERVER_RATE_LIMITER"
+namespace_id = "73001"
+simple = { limit = 30, period = 60 }
+
+[[ratelimits]]
+name = "BOOKMARK_RATE_LIMITER"
+namespace_id = "73002"
+simple = { limit = 30, period = 60 }

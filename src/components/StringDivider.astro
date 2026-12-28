@@ -1,0 +1,192 @@
+---
+interface Props {
+  variant?: "canyon" | "section" | "hero" | "rail" | "band";
+}
+
+const { variant = "section" } = Astro.props as Props;
+const uid = `tyndall-str-${Math.random().toString(36).slice(2, 9)}`;
+const vbH = variant === "band" ? 64 : variant === "hero" || variant === "rail" ? 60 : 88;
+const midY = vbH / 2;
+---
+
+<div
+  class:list={["tyndall-string-divider", `tyndall-string-divider--${variant}`]}
+  data-tyndall-string
+  data-vb-h={vbH}
+  aria-hidden="true"
+>
+  <svg
+    class="tyndall-string-svg"
+    viewBox={`0 0 1000 ${vbH}`}
+    preserveAspectRatio="none"
+    overflow="visible"
+  >
+    <defs>
+      <linearGradient id={`${uid}-base`} x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="currentColor" stop-opacity="0" />
+        <stop offset="10%" stop-color="currentColor" stop-opacity="0.72" />
+        <stop offset="50%" stop-color="currentColor" stop-opacity="1" />
+        <stop offset="90%" stop-color="currentColor" stop-opacity="0.72" />
+        <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id={`${uid}-glow`} x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="var(--prism-violet, #7c5ce6)" stop-opacity="0" />
+        <stop offset="18%" stop-color="var(--prism-violet, #7c5ce6)" stop-opacity="0.72" />
+        <stop offset="50%" stop-color="var(--string-pulse, #bfa4ff)" stop-opacity="0.86" />
+        <stop offset="82%" stop-color="var(--prism-violet, #7c5ce6)" stop-opacity="0.72" />
+        <stop offset="100%" stop-color="var(--prism-violet, #7c5ce6)" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <!-- Soft harmonic echo strand (visible during pluck resonance) -->
+    <path
+      class="string-path-echo"
+      data-string-echo
+      d={`M 0,${midY} Q 500,${midY} 1000,${midY}`}
+      fill="none"
+      stroke={`url(#${uid}-glow)`}
+      stroke-width="0.9"
+      vector-effect="non-scaling-stroke"
+      opacity="0"
+    />
+    <!-- Luminous pulse highlight strand -->
+    <path
+      class="string-path-glow"
+      data-string-glow
+      d={`M 0,${midY} Q 500,${midY} 1000,${midY}`}
+      fill="none"
+      stroke={`url(#${uid}-glow)`}
+      stroke-width="1.15"
+      vector-effect="non-scaling-stroke"
+      opacity="0"
+    />
+    <!-- Primary razor-crisp 1px optical hairline string -->
+    <path
+      class="string-path-main"
+      data-string-main
+      d={`M 0,${midY} Q 500,${midY} 1000,${midY}`}
+      fill="none"
+      stroke={`url(#${uid}-base)`}
+      stroke-width="1"
+      vector-effect="non-scaling-stroke"
+    />
+  </svg>
+</div>
+
+<style>
+  .tyndall-string-divider {
+    --string-pulse: #d6c4ff;
+    position: relative;
+    width: min(100%, 1080px);
+    height: 88px;
+    margin: 0 auto;
+    pointer-events: none;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    overflow: visible;
+    color: rgba(196, 184, 236, 0.30);
+    z-index: 8;
+  }
+
+  :global(html:not(.dark)) .tyndall-string-divider {
+    --string-pulse: #7c5ce6;
+    color: rgba(96, 94, 130, 0.30);
+  }
+
+  .tyndall-string-divider--canyon {
+    min-height: 10vh;
+    margin-top: 2vh;
+    margin-bottom: 3.5vh;
+  }
+
+  .tyndall-string-divider--section {
+    margin-top: 4.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .tyndall-string-divider--hero {
+    width: 100%;
+    height: 60px;
+    margin-top: 1.15rem;
+    margin-bottom: 0;
+  }
+
+  .tyndall-string-divider--rail {
+    width: 100%;
+    height: 60px;
+    margin-top: -26px;
+    margin-bottom: 0;
+  }
+
+  /* Inline horizontal band divider: 48px invisible vertical corridor (zero net layout height!) */
+  .tyndall-string-divider--band {
+    width: 100%;
+    height: 48px;
+    margin: -24px 0;
+    grid-column: 1 / -1;
+    overflow: visible;
+  }
+
+  .tyndall-string-svg {
+    display: block;
+    width: 100%;
+    height: 88px;
+    overflow: visible;
+  }
+
+  .tyndall-string-divider--hero .tyndall-string-svg,
+  .tyndall-string-divider--rail .tyndall-string-svg {
+    height: 60px;
+  }
+
+  .tyndall-string-divider--band .tyndall-string-svg {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 64px;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  @media (max-width: 768px) {
+    .tyndall-string-divider {
+      height: 44px;
+    }
+
+    .tyndall-string-svg {
+      height: 44px;
+    }
+
+    .tyndall-string-divider--canyon {
+      min-height: 4.5vh;
+      margin-top: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tyndall-string-divider--section {
+      margin-top: 2rem;
+      margin-bottom: 1rem;
+    }
+
+    .tyndall-string-divider--hero {
+      height: 36px;
+      margin-top: 0.75rem;
+    }
+
+    .tyndall-string-divider--hero .tyndall-string-svg,
+    .tyndall-string-divider--rail .tyndall-string-svg {
+      height: 36px;
+    }
+
+    /* Reset desktop negative margin (-24px) so stacked mobile cards never overlap */
+    .tyndall-string-divider--band {
+      height: 20px;
+      margin: 0;
+    }
+
+    .tyndall-string-divider--band .tyndall-string-svg {
+      height: 28px;
+    }
+  }
+</style>

@@ -35,7 +35,7 @@ const i18n = {
     submit: "发送",
     sending: "发送中...",
     success: "发送成功",
-    error: "发送失败，请稀后重试",
+    error: "发送失败，请稍后重试",
     fill_required: "请填写必填项",
     too_long: "评论内容超出限制（不超过 2000 字或 1000 单词）",
     invalid_website: "请输入有效的网址（如 example.com 或 https://example.com）",

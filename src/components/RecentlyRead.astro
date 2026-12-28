@@ -1,17 +1,37 @@
 ---
+import { SITE } from '@data/site';
+
 const { limit = null, compact = false } = Astro.props;
-const opdsUrl = import.meta.env.PUBLIC_OPDS_URL || '/examples/books.xml';
-const booksBase = import.meta.env.PUBLIC_BOOKS_BASE || '/examples';
+const opdsUrl = SITE.endpoints.opdsUrl;
+const booksBase = SITE.endpoints.booksBase;
 
 // 简单的 i18n
 const locale = Astro.currentLocale || 'zh';
-const recentlyReadingLabel = locale === 'en' ? 'Currently Reading' : '最近在读';
+const isEn = locale === 'en';
+const recentlyReadingLabel = isEn ? 'Currently Reading' : '最近在读';
+const copy = isEn
+  ? {
+      noTitle: 'Untitled',
+      unknownAuthor: 'Unknown author',
+      viewPrefix: 'View "',
+      viewSuffix: '" on Douban',
+      coverPrefix: 'Cover of ',
+      loadFailed: 'Unable to load currently reading books.',
+    }
+  : {
+      noTitle: '无题',
+      unknownAuthor: '未知作者',
+      viewPrefix: '在豆瓣上查看《',
+      viewSuffix: '》',
+      coverPrefix: '封面：',
+      loadFailed: '无法加载最近在读的书籍。',
+    };
 ---
 <div class="recently-read-container" data-compact={compact}>
   <div id="reading-list" class="reading-list-grid"></div>
 </div>
 
-<script define:vars={{ limit, compact, recentlyReadingLabel, opdsUrl, booksBase }}>
+<script is:inline define:vars={{ limit, compact, recentlyReadingLabel, copy, opdsUrl, booksBase }}>
   async function fetchRecentlyRead() {
     const readingListContainer = document.getElementById('reading-list');
     if (!readingListContainer) return;
@@ -33,8 +53,8 @@ const recentlyReadingLabel = locale === 'en' ? 'Currently Reading' : '最近在�
       let booksHtml = '';
 
       entries.forEach(entry => {
-        const title = entry.querySelector('title')?.textContent || 'No title';
-        const author = entry.querySelector('author > name')?.textContent || 'Unknown author';
+        const title = entry.querySelector('title')?.textContent || copy.noTitle;
+        const author = entry.querySelector('author > name')?.textContent || copy.unknownAuthor;
         const coverImageLink = entry.querySelector('link[rel="http://opds-spec.org/image"]');
         const coverImageUrl = coverImageLink ? coverImageLink.getAttribute('href') : '';
         
@@ -45,8 +65,8 @@ const recentlyReadingLabel = locale === 'en' ? 'Currently Reading' : '最近在�
         const compactClass = compact ? 'compact' : '';
         booksHtml += `
           <div class="book-card ${compactClass}">
-            <a href="${doubanUrl}" class="book-link" target="_blank" rel="noopener noreferrer" title="在豆瓣上查看《${title}》">
-              <img src="${booksBase}${coverImageUrl}" alt="Cover of ${title}" class="book-cover"/>
+            <a href="${doubanUrl}" class="book-link" target="_blank" rel="noopener noreferrer" title="${copy.viewPrefix}${title}${copy.viewSuffix}">
+              <img src="${booksBase}${coverImageUrl}" alt="${copy.coverPrefix}${title}" class="book-cover"/>
             </a>
             ${compact ? `<h3 class="reading-label">${recentlyReadingLabel}</h3>` : ''}
             <div class="book-info">
@@ -60,16 +80,27 @@ const recentlyReadingLabel = locale === 'en' ? 'Currently Reading' : '最近在�
       readingListContainer.innerHTML = booksHtml;
     } catch (error) {
       console.error('Failed to fetch recently read books:', error);
-      readingListContainer.innerHTML = '<p>无法加载最近在读的书籍。</p>';
+      readingListContainer.innerHTML = `<p>${copy.loadFailed}</p>`;
     }
   }
 
   function initRecentlyRead() {
     const container = document.querySelector('.recently-read-container');
-    if (!container) return;
+    const list = document.getElementById('reading-list');
+    if (!container || !list) return;
+    if (list.dataset.state === 'loading' || list.dataset.state === 'loaded') return;
+
+    const triggerFetch = () => {
+      if (list.dataset.state === 'loading' || list.dataset.state === 'loaded') return;
+      list.dataset.state = 'loading';
+      fetchRecentlyRead().then(() => {
+        if (list.children.length > 0) list.dataset.state = 'loaded';
+        else delete list.dataset.state;
+      });
+    };
 
     if (!('IntersectionObserver' in window)) {
-      fetchRecentlyRead();
+      triggerFetch();
       return;
     }
 
@@ -77,15 +108,16 @@ const recentlyReadingLabel = locale === 'en' ? 'Currently Reading' : '最近在�
       (entries, observer) => {
         if (entries.some((entry) => entry.isIntersecting)) {
           observer.disconnect();
-          fetchRecentlyRead();
+          triggerFetch();
         }
       },
-      { rootMargin: '200px' },
+      { rootMargin: '240px' },
     );
     io.observe(container);
   }
 
   document.addEventListener('astro:page-load', initRecentlyRead);
+  if (document.readyState !== 'loading') initRecentlyRead();
 </script>
 
 <style is:global>

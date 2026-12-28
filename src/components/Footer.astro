@@ -1,5 +1,6 @@
 ---
 import { ICONS } from '../utils/icons';
+import { SITE } from '@data/site';
 
 const today = new Date();
 ---
@@ -7,17 +8,17 @@ const today = new Date();
 <footer>
   <div class="footer-content">
     <div class="footer-left">
-      <span class="copyright">© {today.getFullYear()} Your Name</span>
+      <span class="copyright">© {today.getFullYear()} {SITE.author}</span>
     </div>
     
     <div class="footer-center">
       <div class="powered-by">
         <span class="prefix">Powered by</span>
-        <a href="https://astro.build" target="_blank" class="link">Astro</a>
+        <a href="https://astro.build" target="_blank" rel="noopener noreferrer" class="link">Astro</a>
         <span class="amp">&</span>
-        <a href="https://github.com/moyuin-aka/tyndall-public" target="_blank" class="link tyndall-link">
+        <a href="https://github.com/moyuin-aka/tyndall-public" target="_blank" rel="noopener noreferrer" class="link tyndall-link">
           Tyndall
-          <svg class="tyndall-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg class="tyndall-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z" fill="currentColor" fill-opacity="0.5"/>
             <path d="M12 6L13.5 9.5L17 11L13.5 12.5L12 16L10.5 12.5L7 11L10.5 9.5L12 6Z" fill="currentColor"/>
           </svg>
@@ -26,8 +27,8 @@ const today = new Date();
     </div>
 
     <div class="footer-right">
-      <a href="/rss.xml" aria-label="RSS Feed" class="control-btn" set:html={ICONS.rss} />
-      <a href="https://music.apple.com/" target="_blank" rel="noopener" aria-label="Apple Music" class="control-btn" set:html={ICONS.appleMusic} />
+      <a href={Astro.currentLocale === 'en' ? '/en/rss.xml' : '/rss.xml'} aria-label="RSS Feed" class="control-btn" set:html={ICONS.rss} />
+      <a href={SITE.appleMusicProfileUrl} target="_blank" rel="noopener noreferrer" aria-label="Apple Music" class="control-btn" set:html={ICONS.appleMusic} />
     </div>
   </div>
 </footer>

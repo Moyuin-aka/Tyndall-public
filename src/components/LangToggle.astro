@@ -1,9 +1,11 @@
 ---
 // LangToggle.astro
 import { getRelativeLocaleUrl } from "astro:i18n";
+import { useTranslations } from "@utils/ui";
 
 const { translationKey } = Astro.props;
 const currentLocale = Astro.currentLocale ?? "zh";
+const t = useTranslations(currentLocale);
 
 // 语言列表
 const allLangs = {
@@ -32,9 +34,10 @@ const canonicalPath = translationKey ? `/${contentSection}/${translationKey}` : 
 <div class="lang-dropdown">
   <button
     class="dropdown-toggle"
-    aria-label="Select language"
-    aria-haspopup="true"
+    type="button"
+    aria-label={t("lang_toggle_title")}
     aria-expanded="false"
+    aria-controls="language-options"
   >
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -43,7 +46,7 @@ const canonicalPath = translationKey ? `/${contentSection}/${translationKey}` : 
     </svg>
   </button>
 
-  <ul class="dropdown-menu">
+  <ul class="dropdown-menu" id="language-options">
     {
       Object.entries(allLangs).map(([lang, { name, flag }]) => {
         const targetUrl = getRelativeLocaleUrl(lang, canonicalPath);
@@ -197,11 +200,23 @@ const canonicalPath = translationKey ? `/${contentSection}/${translationKey}` : 
       _controller = new AbortController();
       const { signal } = _controller;
 
-      const close = () => dropdown.classList.remove("is-open");
+      const setOpen = (open: boolean) => {
+        dropdown.classList.toggle("is-open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+      };
+      const close = () => setOpen(false);
 
       toggle.addEventListener("click", (e: MouseEvent) => {
         e.stopPropagation();
-        dropdown.classList.toggle("is-open");
+        const willOpen = !dropdown.classList.contains("is-open");
+        if (willOpen) {
+          const moreDropdown = document.querySelector(".nav-more-dropdown");
+          if (moreDropdown?.classList.contains("is-open")) {
+            moreDropdown.classList.remove("is-open");
+            moreDropdown.querySelector(".more-toggle")?.setAttribute("aria-expanded", "false");
+          }
+        }
+        setOpen(willOpen);
       });
       document.addEventListener("click", (e: MouseEvent) => {
         if (!dropdown.contains(e.target as Node | null)) close();

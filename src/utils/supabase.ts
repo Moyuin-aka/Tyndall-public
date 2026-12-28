@@ -4,12 +4,14 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
 
-// No network/client initialization with missing credentials. Features remain available once configured.
+// No network/client initialization when credentials are not configured.
 export const supabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 const client = supabaseConfigured ? createClient(supabaseUrl, supabaseAnonKey) : null;
 export const supabase: SupabaseClient = new Proxy({} as SupabaseClient, {
   get(_target, property) {
-    if (!client) throw new Error('Configure PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY to enable this feature');
+    if (!client) {
+      throw new Error('Configure PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY to enable this feature');
+    }
     const value = Reflect.get(client, property);
     return typeof value === 'function' ? value.bind(client) : value;
   },
@@ -145,6 +147,7 @@ export interface Comment {
  * @returns 评论列表（只返回已批准的评论）
  */
 export async function getComments(translationKey: string): Promise<Comment[]> {
+  if (!supabaseConfigured) return [];
   const { data, error } = await supabase
     .from('comments')
     .select('*')
@@ -250,6 +253,7 @@ export async function getCommentCount(translationKey: string): Promise<number> {
  * 获取当前登录用户
  */
 export async function getCurrentUser() {
+  if (!supabaseConfigured) return null;
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return null;
   return user;
@@ -259,6 +263,7 @@ export async function getCurrentUser() {
  * 获取当前会话
  */
 export async function getSession() {
+  if (!supabaseConfigured) return null;
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error || !session) return null;
   return session;
@@ -328,7 +333,10 @@ export async function signOut() {
  * 监听认证状态变化
  */
 export function onAuthStateChange(callback: (user: any) => void) {
-  return supabase.auth.onAuthStateChange((event, session) => {
+  if (!supabaseConfigured) {
+    return { data: { subscription: { unsubscribe() {} } } };
+  }
+  return supabase.auth.onAuthStateChange((_event, session) => {
     callback(session?.user || null);
   });
 }

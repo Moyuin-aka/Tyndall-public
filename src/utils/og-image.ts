@@ -6,12 +6,13 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { getCollection, type CollectionEntry } from "astro:content";
 import { CATEGORY_DISPLAY_NAMES, getCategoryDisplayName } from "@utils/posts";
+import { SITE } from "@data/site";
 import { createHash } from "node:crypto";
 
 const ENGLISH_MONTHS =
   "JanuaryFebruaryMarchAprilMayJuneJulyAugustSeptemberOctoberNovemberDecember";
 const STATIC_CHARS =
-  "0123456789年月日…#, Your Name example.com" +
+  `0123456789年月日…#, ${SITE.author} ${SITE.defaultDomain}` +
   ENGLISH_MONTHS +
   Object.values(CATEGORY_DISPLAY_NAMES)
     .flatMap((n) => [n.zh, n.en])
@@ -62,17 +63,17 @@ let fontsPromise: Promise<FontSet> | null = null;
  */
 function loadOgFonts(): Promise<FontSet> {
   if (!fontsPromise) {
-    fontsPromise = getCollection("blog", ({ data }) => data.published !== false).then(
-      (posts) => {
-        const boldText = STATIC_CHARS + posts.map((p) => p.data.title).join("");
-        const regularText =
-          STATIC_CHARS + posts.map((p) => p.data.description ?? "").join("");
-        return Promise.all([
-          fetchFontSubset(400, regularText),
-          fetchFontSubset(700, boldText),
-        ]).then(([regular, bold]) => ({ regular, bold }));
-      },
-    );
+    fontsPromise = (async () => {
+      const posts = await getCollection("blog", ({ data }) => data.published !== false);
+      const boldText = STATIC_CHARS + posts.map((p) => p.data.title).join("");
+      const regularText =
+        STATIC_CHARS + posts.map((p) => p.data.description ?? "").join("");
+      const [regular, bold] = await Promise.all([
+        fetchFontSubset(400, regularText),
+        fetchFontSubset(700, boldText),
+      ]);
+      return { regular, bold };
+    })();
   }
   return fontsPromise;
 }
@@ -275,7 +276,7 @@ export async function renderOgImage(data: OgCardData): Promise<Buffer> {
                             type: "div",
                             props: {
                               style: { display: "flex", fontSize: 24, color: "#d8d3ea" },
-                              children: "Your Name",
+                              children: SITE.author,
                             },
                           },
                         ],
@@ -320,6 +321,28 @@ export function renderPostOgImage(
       day: "numeric",
     }),
     domain,
+  });
+}
+
+export async function buildOgImageResponse(
+  translationKey: string,
+  locale: "zh" | "en",
+  site: URL | undefined,
+): Promise<Response> {
+  const { filterPostsBySection, resolvePostForLocale } = await import("@utils/posts");
+  const allPosts = await getCollection("blog", ({ data }) => data.published !== false);
+  const blogPosts = filterPostsBySection(allPosts, "blog");
+  const { post } = resolvePostForLocale(blogPosts, translationKey, locale);
+  if (!post) return new Response("Not found", { status: 404 });
+
+  const domain = site ? new URL(site).host : SITE.defaultDomain;
+  const png = await renderPostOgImage(post, locale, domain);
+
+  return new Response(new Uint8Array(png), {
+    headers: {
+      "Content-Type": "image/png",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    },
   });
 }
 

@@ -1,0 +1,16 @@
+<svg fill="#000" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <title>Protocol Buffers</title>
+  <defs>
+    <mask id="proto-cut">
+      <rect width="32" height="32" fill="#fff" />
+      <line x1="4" y1="10.5" x2="15.5" y2="25.5" stroke="#000" stroke-width="1.2" stroke-linecap="round" />
+      <line x1="16.5" y1="6.5" x2="28" y2="21.5" stroke="#000" stroke-width="1.2" stroke-linecap="round" />
+    </mask>
+  </defs>
+  <g mask="url(#proto-cut)" transform="scale(0.75)">
+    <path d="m5.218 11.768 2.429-3.312h6.623l-5.74 7.728H5.218z"/>
+    <path d="M23.175 15.816h3.46v4.49l-2.503 3.237h-6.476z"/>
+    <path d="M2.348 16.037c0-.399.007-.402 2.87-4.269l9.052 11.775H7.794c-5.443-7.047-5.446-7.056-5.446-7.506"/>
+    <path d="M17.656 8.456h6.402c5.358 7 5.59 7.26 5.594 7.58c.003.322-.047.469-3.018 4.27z"/>
+  </g>
+</svg>

@@ -16,6 +16,32 @@ export interface ExifItem {
   date_time?: string;
   width?: number;
   height?: number;
+  hdr?: "gain-map" | "unknown";
+  hdr_original?: string;
+}
+
+export function formatAperture(value: string): string {
+  const cleaned = value.trim().replace(/^(?:f\/)+/i, "");
+  const num = Number(cleaned);
+  if (Number.isFinite(num) && num > 0) {
+    // Round to 1 decimal place and strip trailing .0 (e.g. 5.300000190736682 -> f/5.3, 2.0 -> f/2)
+    const rounded = Number(num.toFixed(1));
+    return `f/${rounded}`;
+  }
+  return `f/${cleaned}`;
+}
+
+export function formatFocalLength(value: string): string {
+  const match = value.trim().match(/^(\d+(?:\.\d+)?)\s*(?:mm)?$/i);
+  if (match) {
+    const num = Number(match[1]);
+    if (Number.isFinite(num) && num > 0) {
+      // Strip redundant .00 / .0 decimals (e.g. 125.00 mm -> 125mm, 28.50 mm -> 28.5mm)
+      const rounded = Number(num.toFixed(1));
+      return `${rounded}mm`;
+    }
+  }
+  return value.trim();
 }
 
 export interface TravelEntryWithPhotos {
@@ -29,6 +55,8 @@ export interface R2Photo {
   url: string;
   width: number;
   height: number;
+  /** Optional HEIC source; `url` remains the compatible WebP/JPEG fallback. */
+  originalUrl?: string;
 }
 
 export interface R2TravelEntry {
@@ -46,16 +74,28 @@ interface PhotoFrame {
   capturedAt: number | null;
 }
 
-function parseExifDateTime(dateTime?: string): number | null {
+export function parseExifDateTime(dateTime?: string): number | null {
   if (!dateTime) return null;
 
-  const normalized = dateTime
-    .trim()
-    .replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3")
-    .replace(" ", "T");
+  const trimmed = dateTime.trim();
+  if (!trimmed) return null;
+
+  const normalized = /^\d{4}[:-]\d{2}[:-]\d{2}(?:\s|$)/.test(trimmed)
+    ? trimmed
+        .replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3")
+        .replace(/\s+/, "T")
+    : trimmed;
 
   const ms = Date.parse(normalized);
-  return Number.isNaN(ms) ? null : ms;
+  if (!Number.isNaN(ms)) return ms;
+
+  const withoutParenTz = normalized.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  if (withoutParenTz && withoutParenTz !== normalized) {
+    const fallbackMs = Date.parse(withoutParenTz);
+    if (!Number.isNaN(fallbackMs)) return fallbackMs;
+  }
+
+  return null;
 }
 
 function parseFilenameTimestamp(fileName: string): number | null {
@@ -153,6 +193,7 @@ interface R2Frame {
   width: number;
   height: number;
   url: string;
+  originalUrl?: string;
 }
 
 /**
@@ -186,6 +227,11 @@ export function buildTravelEntriesFromR2(
           width: item.width ?? 4096,
           height: item.height ?? 3072,
           url: `${baseUrl}/travel/${entry.slug}/img/${encodeURIComponent(fileName)}`,
+          originalUrl: typeof item.hdr_original === "string"
+            && /^[^/\\]+\.heic$/i.test(item.hdr_original)
+            && !item.hdr_original.includes("..")
+            ? `${baseUrl}/travel/${entry.slug}/img/${encodeURIComponent(item.hdr_original)}`
+            : undefined,
         };
       })
       .sort((a, b) => {
@@ -203,7 +249,7 @@ export function buildTravelEntriesFromR2(
 
     return {
       entry,
-      photos: frames.map((f) => ({ url: f.url, width: f.width, height: f.height })),
+      photos: frames.map((f) => ({ url: f.url, width: f.width, height: f.height, originalUrl: f.originalUrl })),
       exifData: frames.map((f) => f.exif),
       _firstCapturedAt: frames[0]?.capturedAt ?? 0,
     } as R2TravelEntry & { _firstCapturedAt: number };

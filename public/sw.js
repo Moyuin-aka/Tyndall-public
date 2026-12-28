@@ -62,8 +62,8 @@ self.addEventListener('fetch', (event) => {
     } else if (url.hostname === 'cdn.jsdelivr.net') {
         // CDN resources (Mermaid, KaTeX, etc.) - Cache First
         event.respondWith(cacheFirst(request, CDN_CACHE, CACHE_DURATION.cdn));
-    } else if (request.destination === 'image') {
-        // Images - Cache First
+    } else if (request.destination === 'image' && url.origin === self.location.origin) {
+        // Local images - Cache First
         event.respondWith(cacheFirst(request, IMAGE_CACHE, CACHE_DURATION.images));
     }
     // Documents/scripts/styles/API calls: don't intercept. Vercel's CDN

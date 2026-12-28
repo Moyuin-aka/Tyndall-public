@@ -125,7 +125,7 @@ export function travelPreprocess() {
           try {
             execFileSync(
               "exif-catcher",
-              ["--in-place", "-q", "80", "-y"],
+              ["--in-place", "--cleanup", "-q", "80", "-y"],
               { cwd: dir, stdio: "pipe" }
             );
             const webpCount = existsSync(join(dir, "img"))

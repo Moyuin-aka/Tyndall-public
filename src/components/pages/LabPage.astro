@@ -1,0 +1,124 @@
+---
+import { useTranslations } from "@utils/ui";
+import Layout from "@layouts/Layout.astro";
+import StringDivider from "@components/StringDivider.astro";
+import WritingHeatmap from "@components/WritingHeatmap.astro";
+import BookmarkWall from "@components/BookmarkWall.astro";
+import ServerVitals from "@components/ServerVitals.astro";
+
+const t = useTranslations(Astro.currentLocale);
+---
+
+<Layout title={t("lab_title")}>
+  <div class="lab-container">
+    <header class="hero-section">
+      <p class="hero-subtitle">Lab</p>
+      <h1 class="hero-slogan">{t("lab_desc")}</h1>
+      <StringDivider variant="hero" />
+    </header>
+
+    <main id="lab-main">
+      <section class="feature-section">
+        <WritingHeatmap t={t} />
+      </section>
+
+      <section class="feature-section">
+        <BookmarkWall t={t} />
+      </section>
+
+      <section class="feature-section">
+        <ServerVitals t={t} />
+      </section>
+    </main>
+  </div>
+</Layout>
+
+<style is:global>
+  body {
+    height: auto;
+    display: block;
+    justify-content: initial;
+    align-items: initial;
+  }
+
+  .hero-subtitle {
+    font-family: var(--font-serif);
+    font-size: 0.9rem;
+    letter-spacing: 0.2em;
+    color: var(--grey);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    opacity: 0.8;
+  }
+
+  .lab-container {
+    max-width: 1000px;
+    margin: 6rem auto 2rem;
+    padding: 0 24px;
+  }
+
+  .hero-section {
+    text-align: center;
+    margin-bottom: 4rem;
+    position: relative;
+  }
+
+  .hero-section::after {
+    content: "";
+    position: absolute;
+    bottom: -2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 4px;
+    background: linear-gradient(90deg, var(--purple), var(--blue));
+    border-radius: 2px;
+    opacity: 0.6;
+  }
+
+  .hero-slogan {
+    font-family: var(--font-serif);
+    font-size: 3.5rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--text) 0%, var(--grey) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 1.5rem;
+  }
+
+  #lab-main {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .feature-section {
+    opacity: 0;
+    animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+
+  .feature-section:nth-child(1) { animation-delay: 0s; }
+  .feature-section:nth-child(2) { animation-delay: 0.1s; }
+  .feature-section:nth-child(3) { animation-delay: 0.2s; }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .hero-slogan {
+      font-size: 2.5rem;
+    }
+  }
+</style>

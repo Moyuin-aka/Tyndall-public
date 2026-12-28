@@ -1,0 +1,1720 @@
+/* ==========================================================================
+   Tyndall 2.0 — Open Hairline Editorial Grid
+   ========================================================================== */
+
+/* ── 1. Full-Page Transparent Optical Continuum & Pearl Paper Base ──────── */
+html[data-tyndall-mode="2.0"] {
+  --ctrl-border: rgba(196, 184, 236, 0.18);
+  --ctrl-border-hover: rgba(208, 188, 255, 0.44);
+  --ctrl-bg-hover: rgba(191, 164, 255, 0.11);
+  --ctrl-glow-hover: 0 4px 14px -4px rgba(162, 126, 246, 0.24);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) {
+  --bg: #faf9fd;
+  --ctrl-border: rgba(96, 94, 130, 0.18);
+  --ctrl-border-hover: rgba(124, 92, 230, 0.38);
+  --ctrl-bg-hover: rgba(124, 92, 230, 0.08);
+  --ctrl-glow-hover: 0 4px 14px -4px rgba(124, 92, 230, 0.18);
+}
+
+/* Tier 1 — Interactive Controls on Hero: align social buttons strictly to --radius-control (10px) */
+html[data-tyndall-mode="2.0"] .site-content-shell .manifesto-section .social-icon-link {
+  border-radius: var(--radius-control);
+  border-color: var(--ctrl-border);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .manifesto-section .social-icon-link:hover {
+  border-color: var(--ctrl-border-hover);
+  background-color: var(--ctrl-bg-hover);
+  box-shadow: var(--ctrl-glow-hover);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark),
+html[data-tyndall-mode="2.0"]:not(.dark) body {
+  background: #faf9fd !important;
+}
+
+html[data-tyndall-mode="2.0"] .screen.hero .home-ambient-shell,
+html[data-tyndall-mode="2.0"] .screen.hero .info-section,
+html[data-tyndall-mode="2.0"] .home-extensions {
+  background: transparent !important;
+}
+
+html[data-tyndall-mode="2.0"] .screen.hero .info-section {
+  padding-bottom: clamp(2rem, 5vh, 4rem);
+}
+
+html[data-tyndall-mode="2.0"] .home-extensions {
+  padding-top: 0;
+  padding-bottom: clamp(8rem, 14vh, 11rem);
+}
+
+html[data-tyndall-mode="2.0"] .traits-section .personality-flow-container {
+  margin-top: 0;
+}
+
+html[data-tyndall-mode="2.0"] .traits-section .section-head {
+  margin: 0 auto 2.4rem;
+  text-align: left;
+  width: min(100%, 1080px);
+  max-width: none;
+  padding: 0 0.5rem;
+}
+
+html[data-tyndall-mode="2.0"] .traits-section .section-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  opacity: 0.92;
+}
+
+html[data-tyndall-mode="2.0"] .music-section {
+  margin-top: 0;
+}
+
+/* Marquee already uses pure alpha mask-image on .row; remove opaque side bars */
+html[data-tyndall-mode="2.0"] .music-section .marquee .fade {
+  opacity: 0;
+}
+
+/* ── 2. Demolish All Solid Boxes → Asymmetric 12-Col Open Hairline Grid ─── */
+html[data-tyndall-mode="2.0"] .personality-flow-container .bento-grid {
+  --hl-base: rgba(196, 184, 236, 0.16);
+  --hl-glow: rgba(232, 218, 255, 0.92);
+
+  display: grid;
+  width: min(100%, 1080px);
+  margin: 0 auto;
+  gap: 0;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto auto auto auto auto auto auto;
+  grid-template-areas:
+    "mbti mbti mbti mbti mbti mbti mbti mbti mbti mbti mbti mbti"
+    "str1 str1 str1 str1 str1 str1 str1 str1 str1 str1 str1 str1"
+    "motto motto motto motto motto motto motto reading reading reading reading reading"
+    "str2 str2 str2 str2 str2 str2 str2 str2 str2 str2 str2 str2"
+    "major major major major major social social social social social social social"
+    "str3 str3 str3 str3 str3 str3 str3 str3 str3 str3 str3 str3"
+    "interest interest interest interest interest current current current current current current current";
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .bento-grid {
+  --hl-base: rgba(96, 94, 130, 0.17);
+  --hl-glow: rgba(124, 92, 230, 0.88);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .bento-band-string {
+  position: relative;
+  height: 1px;
+  overflow: visible;
+  z-index: 6;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .bento-band-string--1 {
+  grid-area: str1;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .bento-band-string--2 {
+  grid-area: str2;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .bento-band-string--3 {
+  grid-area: str3;
+}
+
+/* Allow inertial translate3d + micro-parallax cleanly on cards (do NOT lock transform: none!) */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card {
+  --edge-x: 50%;
+  --edge-y: 50%;
+  --focus-alpha: 0;
+
+  position: relative;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: visible;
+  /* Strictly transition ONLY opacity so rAF translate3d inertia never fights CSS transform transitions */
+  transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card:hover {
+  transform: none;
+}
+
+/* Disable v1 card radial blob completely */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card::after {
+  display: none;
+  content: none;
+}
+
+/* Quiet Editorial Depth-of-Field: non-focused sectors gently recede 10% (zero layout shift) */
+html[data-tyndall-mode="2.0"] .personality-flow-container .bento-grid.has-focus .card:not(.is-focused) {
+  opacity: 0.9;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .bento-grid.has-focus .card.is-focused {
+  opacity: 1;
+}
+
+/* ── 3. Tapered 1px Optical Hairlines with Crisp 180px Spotlight Cursor Tracking ── */
+/* Horizontal band dividers are now LIVE elastic SVG strings (.bento-band-string); suppress static ::before */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto::before,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading::before,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction::before,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social::before,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby::before,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current::before {
+  display: none;
+  content: none;
+}
+
+/* Vertical tapered hairline with crisp 180px Spotlight Cursor Chase: Band 2 at 58.3%; Band 3 & 4 dead-flush on 41.7% axis */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto::after,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction::after,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby::after {
+  display: block;
+  content: "";
+  position: absolute;
+  top: 8%;
+  bottom: 8%;
+  right: 0;
+  left: auto;
+  width: 1px;
+  height: auto;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    radial-gradient(
+      14px 180px at 50% var(--edge-y, 50%),
+      var(--hl-glow) 0%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--hl-base) 14%,
+      var(--hl-base) 86%,
+      transparent 100%
+    );
+  opacity: calc(0.78 + var(--focus-alpha, 0) * 0.22);
+  transition: opacity 0.22s ease;
+}
+
+/* Band 3 & Band 4 share one uninterrupted architectural vertical spine at 41.7% */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction::after {
+  bottom: 0;
+  background:
+    radial-gradient(
+      14px 180px at 50% var(--edge-y, 50%),
+      var(--hl-glow) 0%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--hl-base) 18%,
+      var(--hl-base) 100%
+    );
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby::after {
+  top: 0;
+  background:
+    radial-gradient(
+      14px 180px at 50% var(--edge-y, 50%),
+      var(--hl-glow) 0%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      var(--hl-base) 0%,
+      var(--hl-base) 82%,
+      transparent 100%
+    );
+}
+
+/* ── 4. Typography Contrast & Asymmetric Editorial Rhythm ───────────────── */
+html[data-tyndall-mode="2.0"] .personality-flow-container .kicker,
+html[data-tyndall-mode="2.0"] .personality-flow-container .now-kicker {
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0.62;
+}
+
+/* Band 1: NowStatus → Open Precision Optical Observation Row (Zero Giant Box) */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card.card--now {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 0.9rem;
+  row-gap: 0.55rem;
+  padding: 0.85rem 0.5rem 2.35rem;
+  min-height: 0;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-kicker {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin: 0;
+}
+
+/* Compact inline optical crosshair node (zero clunky rounded card frame!) */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-poster {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
+  align-self: center;
+  min-height: 0;
+  margin: 0;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-symbol {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  color: rgba(236, 234, 250, 0.86);
+}
+
+/* Whisper-thin precision crosshair ticks framing the inline icon */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-symbol::before,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-symbol::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid transparent;
+  transition: border-color 0.28s ease;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-symbol::before {
+  background:
+    linear-gradient(var(--hl-base), var(--hl-base)) left top / 6px 1px no-repeat,
+    linear-gradient(var(--hl-base), var(--hl-base)) left top / 1px 6px no-repeat,
+    linear-gradient(var(--hl-base), var(--hl-base)) right bottom / 6px 1px no-repeat,
+    linear-gradient(var(--hl-base), var(--hl-base)) right bottom / 1px 6px no-repeat;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-symbol::after {
+  background:
+    linear-gradient(var(--hl-base), var(--hl-base)) right top / 6px 1px no-repeat,
+    linear-gradient(var(--hl-base), var(--hl-base)) right top / 1px 6px no-repeat,
+    linear-gradient(var(--hl-base), var(--hl-base)) left bottom / 6px 1px no-repeat,
+    linear-gradient(var(--hl-base), var(--hl-base)) left bottom / 1px 6px no-repeat;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-symbol svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.45;
+  stroke: currentColor;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-img,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now[data-has-image="icon"] .now-img,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now[data-kind="music"] .now-img,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now[data-kind="reading"] .now-img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: var(--radius-media);
+  border: 1px solid var(--hl-base);
+  box-shadow: 0 4px 12px -4px rgba(15, 10, 32, 0.35);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-text {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.2rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-state {
+  font-size: clamp(1.16rem, 1.85vw, 1.42rem);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-title {
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-meta {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+/* Explicit high-contrast colors in BOTH dark & light modes (kills dark-on-dark invisibility) */
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--now .now-state,
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--now .now-verb,
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--now .now-title,
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--now .now-symbol,
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--now .now-music-track {
+  color: rgba(244, 242, 255, 0.94) !important;
+}
+
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--now .now-kicker,
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--now .now-meta,
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--now .now-music-label {
+  color: rgba(202, 196, 232, 0.72) !important;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--now .now-state,
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--now .now-verb,
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--now .now-title,
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--now .now-symbol,
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--now .now-music-track {
+  color: #221737 !important;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--now .now-kicker,
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--now .now-meta,
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--now .now-music-label {
+  color: rgba(74, 62, 106, 0.66) !important;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-music {
+  grid-column: 3;
+  grid-row: 1 / -1;
+  justify-self: end;
+  align-self: center;
+  margin: 0;
+  padding: 0 0 0 1.4rem;
+  border-top: none;
+  border-left: 1px solid var(--hl-base);
+  max-width: clamp(200px, 34vw, 360px);
+  min-width: 0;
+}
+
+/* Band 2 Left (7 cols): Motto → Hero Serif Statement */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto {
+  min-height: 290px;
+  padding: 2.85rem 3.25rem 2.85rem 0.5rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto .motto-face {
+  inset: 2.85rem 3.25rem 2.85rem 0.5rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto .motto-text {
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 3vw, 2.55rem);
+  font-weight: 500;
+  line-height: 1.42;
+  letter-spacing: 0.03em;
+  margin-bottom: 1rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto .motto-foot {
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto .bg-quote {
+  opacity: 0.035;
+  right: 1.8rem;
+  bottom: -1.8rem;
+}
+
+/* Band 2 Right (5 cols): Recently Read → Editorial Book Monograph */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading {
+  justify-content: flex-start;
+  padding: 2.85rem 0.5rem 2.85rem 3.25rem;
+  gap: 1.35rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading .reading-cover-wrap {
+  margin-top: 0.25rem;
+  justify-content: flex-start;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading .book-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 1.4rem;
+  text-align: left;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading .book-link {
+  flex: 0 0 auto;
+  will-change: transform;
+  transform-style: preserve-3d;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading .book-cover {
+  width: 112px;
+  max-width: 112px;
+  border-radius: var(--radius-media);
+  border: 1px solid var(--hl-base);
+  box-shadow: 0 18px 34px -16px rgba(18, 12, 36, 0.34);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--reading .book-cover {
+  box-shadow: 0 16px 32px -14px rgba(34, 24, 62, 0.24);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading .book-info {
+  text-align: left;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading .book-title {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 500;
+  line-height: 1.45;
+  margin-bottom: 0.35rem;
+}
+
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--reading .book-title {
+  color: rgba(244, 242, 255, 0.94) !important;
+}
+
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--reading .book-author {
+  color: rgba(196, 190, 224, 0.7) !important;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading .book-cover {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Band 3 Left (5 cols): Direction → High-Contrast Display Serif */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction {
+  padding: 2.85rem 3rem 2.85rem 0.5rem;
+  min-height: 245px;
+  justify-content: space-between;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction h3 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 2.4vw, 2.05rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  margin: 0.45rem 0 0.55rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction .detail {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction .trait-illustration {
+  opacity: 0.24;
+  transition: opacity 0.28s ease;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction:hover .trait-illustration,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction:hover .trait-bg-icon {
+  transform: none;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction:hover .trait-illustration {
+  opacity: 0.36;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction .viewer-corner,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social .viewer-corner {
+  border-color: var(--ctrl-border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  top: 2.5rem;
+  right: 1.5rem;
+  transition:
+    color 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction:hover .viewer-corner,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social:hover .viewer-corner {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background: var(--ctrl-bg-hover);
+  transform: none;
+}
+
+/* Band 3 Right (7 cols): Social → HFA Inclined + Magnetic Hairline Tags */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social {
+  min-height: 245px;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social .site-card-face--front {
+  padding: 2.85rem 0.5rem 2.85rem 3.25rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social h3 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 2.4vw, 2.05rem);
+  font-weight: 500;
+  margin: 0.45rem 0 0.6rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social .detail {
+  font-size: 0.96rem;
+  max-width: 34ch;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social .chips {
+  gap: 0.65rem;
+  margin-top: 1.35rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social .chips li {
+  background: transparent;
+  border: 1px solid var(--hl-base);
+  border-radius: var(--radius-pill);
+  padding: 0.36rem 0.9rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  transition:
+    border-color 0.22s ease,
+    color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social .chips li:hover {
+  border-color: var(--ctrl-border-hover);
+  background: var(--ctrl-bg-hover);
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social .bg-icon {
+  opacity: 0.22;
+}
+
+/* Restore clean floating frame ONLY while wiki window is explicitly opened (zero backdrop-filter) */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--social.is-window {
+  border-radius: 14px !important;
+  overflow: hidden;
+  border: 1px solid var(--hl-base) !important;
+  background: rgba(12, 10, 26, 0.96) !important;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--social.is-window {
+  background: rgba(255, 255, 255, 0.98) !important;
+}
+
+/* Band 4 Left (5 cols): Optical Viewfinder + Translating Lens Distance Scale */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby {
+  min-height: 292px;
+  padding: 2.65rem 2.5rem 2.25rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.1rem;
+  cursor: default;
+  overflow: visible;
+}
+
+/* 1. Editorial Brow Header — Zero Pill Borders! */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-header .kicker {
+  margin: 0;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchors {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor {
+  position: relative;
+  appearance: none;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 0 3px;
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28rem;
+  color: var(--grey);
+  opacity: 0.72;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.09em;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.22s ease, opacity 0.22s ease;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--prism-violet);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor:hover,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor:focus-visible,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor[aria-pressed="true"],
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor[aria-expanded="true"] {
+  color: var(--prism-violet);
+  opacity: 1;
+  outline: none;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor:hover::after,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor:focus-visible::after,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor[aria-pressed="true"]::after,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor[aria-expanded="true"]::after {
+  transform: scaleX(1);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor-sep {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--grey);
+  opacity: 0.32;
+  user-select: none;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor-arrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  opacity: 0.75;
+  transition: transform 0.26s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor--all:hover .gear-anchor-arrow {
+  transform: translate3d(2px, -2px, 0);
+}
+
+/* 2. Viewfinder Focus Center */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex: 1 1 auto;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-panel[hidden],
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .prefs-panel[hidden] {
+  display: none;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-panel.is-scrubbing,
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-panel.is-scrubbing * {
+  cursor: grabbing !important;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-viewfinder {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.4rem 0 0.2rem;
+  cursor: grab;
+  outline: none;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-viewfinder:focus-visible {
+  outline: 1px solid var(--prism-violet);
+  outline-offset: 8px;
+}
+
+/* Optical equal-area official brand SVG watermark (NO fixed square box!) */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-watermark-wrap {
+  --wm-scale: 1;
+  position: absolute;
+  right: -0.25rem;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--wm-op-dark, 0.06);
+  transition: opacity 0.28s ease;
+  will-change: transform;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--hobby .gear-watermark-wrap {
+  opacity: var(--wm-op-light, 0.06);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-watermark {
+  display: block;
+  width: calc(var(--wm-w, 126px) * var(--wm-scale, 1));
+  height: calc(var(--wm-h, 126px) * var(--wm-scale, 1));
+  color: #f4f2ff;
+  pointer-events: none;
+  user-select: none;
+  overflow: visible;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--hobby .gear-watermark {
+  color: #1c1330;
+}
+
+/* Technical Mono Brow: `+  EDC` */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-brow {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+/* Razor-thin 1px crosshair `+` fiducial anchor */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-crosshair {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  background:
+    linear-gradient(var(--prism-violet), var(--prism-violet)) center / 9px 1px no-repeat,
+    linear-gradient(var(--prism-violet), var(--prism-violet)) center / 1px 9px no-repeat;
+  opacity: 0.78;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-tag {
+  color: var(--grey);
+  opacity: 0.82;
+}
+
+/* Editorial Hero Device Model + Restrained Brand/Series Eyebrow (locked min-height -> ZERO vertical layout shift!) */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-focus-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 5.9rem;
+  will-change: transform, opacity, filter;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-headline {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.24rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-brand {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: var(--prism-violet);
+  opacity: 0.88;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-model {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.78rem, 2.6vw, 2.2rem);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-caption {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--grey);
+  opacity: 0.82;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-caption-dash {
+  width: 14px;
+  height: 1px;
+  flex-shrink: 0;
+  background: var(--hl-base);
+}
+
+/* 3. True Sliding Optical Lens Focus Scale (Fixed Center Violet Vernier + Translating Track) */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-ring-viewport {
+  position: relative;
+  width: 100%;
+  height: 44px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 22%, black 78%, transparent 100%);
+}
+
+/* Fixed Center Vernier Reticle (never moves!) */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-reticle {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-reticle-tri {
+  width: 0;
+  height: 0;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 4.5px solid var(--prism-violet);
+  margin-bottom: 3px;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-reticle-line {
+  width: 1.5px;
+  height: 19px;
+  background: var(--prism-violet);
+  border-radius: 1px;
+}
+
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--hobby .focus-reticle-line {
+  box-shadow: 0 0 10px rgba(191, 164, 255, 0.7);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--hobby .focus-reticle-line {
+  box-shadow: 0 0 6px rgba(124, 92, 230, 0.28);
+}
+
+/* Translating Continuous Millimeter Scale Track */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-track {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  will-change: transform;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-track.is-dragging {
+  transition: none;
+}
+
+/* Millimeter Sub-ticks (4 fine sub-ticks between every pair of major ticks) */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-sub-tick {
+  position: absolute;
+  top: 19px;
+  width: 1px;
+  height: 7px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: rgba(220, 214, 248, 0.24);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--hobby .focus-sub-tick {
+  background: rgba(54, 42, 92, 0.2);
+}
+
+/* Major Clickable Gear Ticks on the Sliding Track */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-major {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 64px;
+  transform: translateX(-50%);
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  z-index: 2;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-major-bar {
+  margin-top: 12px;
+  width: 1px;
+  height: 14px;
+  background: rgba(232, 226, 255, 0.46);
+  transition: background-color 0.25s ease, opacity 0.25s ease;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--hobby .focus-major-bar {
+  background: rgba(42, 30, 78, 0.4);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-code {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--grey);
+  opacity: 0;
+  transition: color 0.25s ease, opacity 0.28s ease;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-major.is-near .focus-code {
+  opacity: 0.42;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-major:hover .focus-code {
+  color: var(--prism-violet);
+  opacity: 0.92;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-major:hover .focus-major-bar {
+  background: var(--prism-violet);
+}
+
+/* Active centered tick yields cleanly to the fixed center violet vernier reticle */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-major.is-active .focus-major-bar {
+  opacity: 0;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-major.is-active .focus-code {
+  color: var(--prism-violet);
+  opacity: 0.95;
+}
+
+/* Secondary Preferences List View */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .prefs-panel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.9rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .prefs-heading {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .prefs-panel .hobby-list {
+  width: 100%;
+  margin: 0;
+  gap: 0.65rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .prefs-panel .hobby-list-icon {
+  background: transparent;
+  border: 1px solid var(--ctrl-border);
+  border-radius: var(--radius-control);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--hobby .prefs-panel .hobby-list-text {
+  color: #221737;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-track {
+    transition: none;
+  }
+}
+
+/* Band 4 Right (7 cols): Tech Stack → Unified Editorial Header + Magnetic Spring Array */
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current {
+  min-height: 292px;
+  padding: 2.65rem 0.5rem 2.25rem 3.25rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .current-face--front {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.15rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .current-face--back {
+  inset: 2.65rem 0.5rem 2.25rem 3.25rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-head {
+  text-align: left;
+  max-width: none;
+  margin-bottom: 0;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-head-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-head-row .kicker {
+  margin: 0;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-active-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--prism-violet);
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-active-label.is-visible {
+  opacity: 0.92;
+  transform: translateY(0);
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-head h3 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 2.4vw, 2.05rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  margin: 0.45rem 0 0.55rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-head .detail {
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-cloud {
+  justify-content: flex-start;
+  gap: 0.72rem 0.98rem;
+  margin-top: 0.25rem;
+}
+
+html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-link {
+  --stack-glow: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  will-change: transform;
+  transition: none !important;
+  background: rgba(162, 126, 236, calc(var(--stack-glow, 0) * 0.18));
+}
+
+/* Uniform crisp silver-white starfield in dark mode & cold charcoal in light mode (static filter -> zero flicker) */
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--current .stack-icon,
+html[data-tyndall-mode="2.0"].dark .personality-flow-container .card--current .stack-icon--external {
+  width: 1.22rem;
+  height: 1.22rem;
+  opacity: calc(0.76 + var(--stack-glow, 0) * 0.24);
+  filter: brightness(0) invert(0.92);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--current .stack-icon,
+html[data-tyndall-mode="2.0"]:not(.dark) .personality-flow-container .card--current .stack-icon--external {
+  width: 1.22rem;
+  height: 1.22rem;
+  opacity: calc(0.70 + var(--stack-glow, 0) * 0.30);
+  filter: brightness(0);
+}
+
+/* ── 5. Music Wall → Optical Vinyl Sleeve Rail (AutoMarquee 2.0) ────────── */
+html[data-tyndall-mode="2.0"] .music-section .marquee {
+  --rail-line: rgba(196, 184, 236, 0.16);
+  --sleeve-rim: rgba(255, 255, 255, 0.12);
+  --sleeve-rim-hover: rgba(226, 212, 255, 0.44);
+  width: min(100%, 1080px);
+  max-width: none;
+  margin: 0 auto;
+  padding: 0;
+  overflow: visible;
+  contain: none;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .music-section .marquee {
+  --rail-line: rgba(88, 84, 112, 0.16);
+  --sleeve-rim: rgba(0, 0, 0, 0.08);
+  --sleeve-rim-hover: rgba(96, 68, 154, 0.34);
+}
+
+/* Interactive StringDivider above serves as the tapered optical guide rail for the music header */
+html[data-tyndall-mode="2.0"] .music-section .marquee .header {
+  position: relative;
+  padding: 0.25rem 0.5rem 2.1rem;
+  margin-bottom: 0.25rem;
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.1rem, 1.8vw, 1.32rem);
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  opacity: 0.84;
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .rows {
+  border-radius: 0;
+  overflow: clip;
+  contain: layout;
+  padding: 1.25rem 0 1.75rem;
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .row {
+  overflow: visible;
+  /* Slow weightless drift (~60s instead of 28s) */
+  --speed: 62000ms !important;
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .track {
+  gap: 2.75rem;
+  padding: 0.75rem 1.35rem 1.25rem;
+  overflow: visible;
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .tile {
+  width: clamp(148px, 16vw, 186px);
+  filter: none;
+  overflow: visible;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 0.48s cubic-bezier(0.22, 1.24, 0.36, 1),
+    opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Darkroom spotlight depth: non-focused albums recede 25% while one is gazed upon */
+html[data-tyndall-mode="2.0"] .music-section .marquee .rows.has-gaze .tile:not(:hover) {
+  opacity: 0.72;
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .tile:hover {
+  transform: translate3d(0, -4px, 0);
+  z-index: 6;
+  opacity: 1;
+}
+
+/* Physical record sleeve: crisp 2px corner, 1px hairline optical inner border, zero sticker rounding */
+html[data-tyndall-mode="2.0"] .music-section .marquee .sleeve-stage {
+  position: relative;
+  overflow: visible;
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .cover {
+  position: relative;
+  z-index: 2;
+  border-radius: var(--radius-media);
+  box-shadow: 0 14px 28px -18px rgba(0, 0, 0, 0.48);
+  background: #0d0b18;
+  transition:
+    box-shadow 0.4s ease,
+    border-color 0.35s ease;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .music-section .marquee .cover {
+  background: #f4f4f6;
+  box-shadow: 0 12px 26px -18px rgba(24, 18, 44, 0.24);
+}
+
+/* 1px optical inner frame */
+html[data-tyndall-mode="2.0"] .music-section .marquee .cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-media);
+  border: 1px solid var(--sleeve-rim);
+  pointer-events: none;
+  z-index: 3;
+  transition: border-color 0.35s ease;
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .tile:hover .cover::after {
+  border-color: var(--sleeve-rim-hover);
+}
+
+/* Optical stillness at rest -> instant full-color development on gaze */
+html[data-tyndall-mode="2.0"] .music-section .marquee .cover img {
+  animation: none;
+  filter: saturate(0.70) brightness(0.84) contrast(0.96);
+  transition: filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .music-section .marquee .cover img {
+  filter: saturate(0.76) brightness(0.97) contrast(0.95);
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .tile:hover .cover img {
+  filter: saturate(1.04) brightness(1.02) contrast(1.02);
+}
+
+/* Pure-CSS Concentric Micro-Groove Vinyl Disc Peek (zero images, zero backdrop-filter) */
+html[data-tyndall-mode="2.0"] .music-section .marquee .vinyl-disc {
+  display: block;
+  position: absolute;
+  inset: 3%;
+  z-index: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(0.94) rotate(0deg);
+  transition:
+    transform 0.56s cubic-bezier(0.22, 1.14, 0.36, 1),
+    opacity 0.32s ease;
+  /* Pure CSS micro-grooves + subtle oblique specular gleam + center label */
+  background:
+    radial-gradient(circle at 50% 50%, #090810 0 4.5%, transparent 5%),
+    radial-gradient(circle at 50% 50%, rgba(168, 144, 218, 0.38) 5% 19%, transparent 19.8%),
+    conic-gradient(
+      from 32deg,
+      rgba(255, 255, 255, 0) 0deg,
+      rgba(255, 255, 255, 0.14) 24deg,
+      rgba(255, 255, 255, 0) 54deg,
+      rgba(255, 255, 255, 0) 180deg,
+      rgba(255, 255, 255, 0.11) 208deg,
+      rgba(255, 255, 255, 0) 240deg
+    ),
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 255, 255, 0.09) 0px,
+      rgba(255, 255, 255, 0.09) 0.7px,
+      rgba(10, 9, 16, 0.96) 0.7px,
+      rgba(10, 9, 16, 0.96) 2.6px
+    );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 10px 24px -10px rgba(0, 0, 0, 0.58);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .music-section .marquee .vinyl-disc {
+  background:
+    radial-gradient(circle at 50% 50%, #faf9fc 0 4.5%, transparent 5%),
+    radial-gradient(circle at 50% 50%, rgba(112, 92, 152, 0.34) 5% 19%, transparent 19.8%),
+    conic-gradient(
+      from 32deg,
+      rgba(255, 255, 255, 0) 0deg,
+      rgba(255, 255, 255, 0.22) 24deg,
+      rgba(255, 255, 255, 0) 54deg,
+      rgba(255, 255, 255, 0) 180deg,
+      rgba(255, 255, 255, 0.16) 208deg,
+      rgba(255, 255, 255, 0) 240deg
+    ),
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 255, 255, 0.11) 0px,
+      rgba(255, 255, 255, 0.11) 0.7px,
+      rgba(24, 22, 32, 0.92) 0.7px,
+      rgba(24, 22, 32, 0.92) 2.6px
+    );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 10px 22px -12px rgba(24, 18, 44, 0.32);
+}
+
+/* Vinyl disc glides gracefully ~16% out from the right edge of the sleeve (clean gap to neighbor) */
+html[data-tyndall-mode="2.0"] .music-section .marquee .tile:hover .vinyl-disc {
+  opacity: 1;
+  transform: translate3d(16%, 0, 0) scale(0.95) rotate(22deg);
+}
+
+/* Restrained editorial typography below sleeve (quiet at rest, crisp on gaze) */
+html[data-tyndall-mode="2.0"] .music-section .marquee .label {
+  text-align: left;
+  margin-top: 0.78rem;
+  padding-right: 0.25rem;
+  opacity: 0.52;
+  transition: opacity 0.35s ease;
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .tile:hover .label {
+  opacity: 1;
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .name {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+}
+
+html[data-tyndall-mode="2.0"] .music-section .marquee .sub {
+  margin-top: 0.2rem;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  opacity: 0.72;
+}
+
+/* ── 5. Responsive Collapse (<= 860px) ──────────────────────────────────── */
+@media (max-width: 860px) {
+  html[data-tyndall-mode="2.0"] .traits-section .section-head {
+    margin-bottom: 1.5rem;
+    padding: 0 0.25rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .bento-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    grid-template-areas:
+      "mbti"
+      "str1"
+      "motto"
+      "reading"
+      "str2"
+      "major"
+      "social"
+      "str3"
+      "interest"
+      "current";
+  }
+
+  /* Hide vertical column hairlines on single-column mobile */
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto::after,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction::after,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby::after {
+    display: none;
+  }
+
+  /* Add subtle tapered horizontal hairlines between stacked pair cards on single-column mobile */
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading::before,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--social::before,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--current::before {
+    display: block;
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent 0%, var(--hl-base) 12%, var(--hl-base) 88%, transparent 100%);
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--current {
+    padding: 1.75rem 0.25rem;
+    min-height: 0;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto {
+    min-height: 220px;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby {
+    min-height: 236px;
+    gap: 1rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-focus-body {
+    min-height: 6rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-panel {
+    gap: 1.2rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-watermark-wrap {
+    --wm-scale: 0.72;
+    right: 0;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-model {
+    font-size: clamp(1.52rem, 6.2vw, 1.88rem);
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .gear-anchor {
+    padding: 6px 2px 5px;
+    margin: -6px 0;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .focus-ring-viewport {
+    height: 58px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%);
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--social {
+    min-height: 0;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--social.is-window {
+    min-height: 360px;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--social .site-card-face--front {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 1.75rem 0.25rem;
+    gap: 1rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--social .chips {
+    margin-top: 0.25rem;
+    gap: 0.5rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto .motto-face,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--hobby .hobby-face,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .current-face--back {
+    inset: 1.75rem 0.25rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--motto .motto-text {
+    font-size: clamp(1.45rem, 6vw, 1.9rem);
+    line-height: 1.48;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction .viewer-corner,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--social .viewer-corner {
+    top: 1.55rem;
+    right: 0.25rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card.card--now {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 0.45rem;
+    padding: 0.65rem 0.25rem 1.5rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-poster {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+    align-self: center;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-text {
+    gap: 0.25rem 0.75rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--now .now-music {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: stretch;
+    width: 100%;
+    max-width: none;
+    margin-top: 0.35rem;
+    padding: 0.65rem 0 0;
+    border-left: none;
+    border-top: 1px solid var(--hl-base);
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-cloud {
+    gap: 0.65rem 0.8rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-link {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+@media (max-width: 768px) {
+  html[data-tyndall-mode="2.0"] .screen.hero .info-section {
+    min-height: 76svh;
+    padding: 2.5rem 0 3rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .screen.hero .info-section .center {
+    padding: 0 18px;
+  }
+
+  html[data-tyndall-mode="2.0"] .screen.hero .info-section .intro-line {
+    width: 100%;
+    max-width: 100%;
+    font-size: clamp(1.32rem, 5.1vw, 1.65rem);
+    line-height: 1.85;
+    text-align: left;
+  }
+
+  html[data-tyndall-mode="2.0"] .home-extensions {
+    padding-bottom: 5.5rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .traits-section .section-title {
+    font-size: clamp(1.45rem, 6.2vw, 1.8rem);
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .header {
+    padding: 0.2rem 0.25rem 0.9rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .rows {
+    padding: 0.35rem 0 0.5rem;
+    overflow: visible;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .row {
+    overflow-x: auto;
+    overflow-y: visible;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .track {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 2rem;
+    padding: 0.85rem calc(50% - 96px) 1rem;
+    width: max-content;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .tile {
+    width: 192px;
+    flex: 0 0 auto;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    opacity: 0.66;
+    transform: scale(0.93);
+    transition:
+      transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.32s ease;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .tile.is-center {
+    opacity: 1;
+    transform: scale(1);
+    z-index: 4;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .tile:hover {
+    transform: scale(0.93);
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .tile.is-center:hover {
+    transform: scale(1);
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .tile:active .cover {
+    transform: scale(0.97);
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .tile:hover .vinyl-disc {
+    opacity: 0;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .tile.is-center .vinyl-disc {
+    opacity: 1;
+    transform: translate3d(14%, 0, 0) scale(0.94) rotate(20deg);
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .tile.is-center .cover::after {
+    border-color: var(--sleeve-rim-hover);
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .label {
+    margin-top: 0.68rem;
+    opacity: 0.72;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .tile.is-center .label {
+    opacity: 1;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .name {
+    font-size: 0.88rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .sub {
+    font-size: 0.72rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .cover img {
+    filter: saturate(0.84) brightness(0.94);
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .tile.is-center .cover img {
+    filter: saturate(1.03) brightness(1.01);
+  }
+}
+
+@media (max-width: 520px) {
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading .book-card {
+    gap: 1rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading .book-cover {
+    width: 84px;
+    max-width: 84px;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--reading .book-title {
+    font-size: 1rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--direction h3,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--social h3,
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--current .stack-head h3 {
+    font-size: 1.48rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .personality-flow-container .card--social .chips li {
+    padding: 0.34rem 0.78rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* Touch devices without hover: keep album covers and card focus fully crisp (no hover-gated dimming) */
+@media (hover: none) {
+  html[data-tyndall-mode="2.0"] .music-section .marquee .cover img {
+    filter: none;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .label {
+    opacity: 0.92;
+  }
+
+  html[data-tyndall-mode="2.0"] .music-section .marquee .rows.has-gaze .tile:not(:hover),
+  html[data-tyndall-mode="2.0"] .personality-flow-container .bento-grid.has-focus .card:not(.is-focused) {
+    opacity: 1;
+  }
+}

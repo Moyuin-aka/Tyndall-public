@@ -10,6 +10,7 @@ export const techStackItems: TechStackItem[] = [
   { name: "C++", src: "/svg/tech/cplusplus.svg", href: "https://isocpp.org/" },
   { name: "Python", src: "/svg/tech/python.svg", href: "https://www.python.org/" },
   { name: "Rust", src: "/svg/tech/rust.svg", href: "https://www.rust-lang.org/" },
+  { name: "Go", src: "/svg/tech/go.svg", href: "https://go.dev/" },
   {
     name: "JavaScript",
     src: "/svg/tech/javascript.svg",
@@ -44,6 +45,11 @@ export const techStackItems: TechStackItem[] = [
 
   // 🗄️ Backend & Databases
   { name: "Hono", src: "/svg/tech/hono.svg", href: "https://hono.dev/" },
+  {
+    name: "Protobuf",
+    src: "/svg/tech/protobuf.svg",
+    href: "https://protobuf.dev/",
+  },
   {
     name: "PostgreSQL",
     src: "/svg/tech/postgresql.svg",

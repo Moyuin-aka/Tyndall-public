@@ -7,9 +7,6 @@ const worker = {
       return new Response('Method not allowed', { status: 405 });
     }
 
-    if (!env.TELEGRAM_WEBHOOK_SECRET || request.headers.get('x-telegram-bot-api-secret-token') !== env.TELEGRAM_WEBHOOK_SECRET) {
-      return new Response('Unauthorized', { status: 401 });
-    }
     try {
       const update = await request.json();
       const message = update.message;
@@ -44,29 +41,34 @@ const worker = {
         if (text.startsWith('/')) {
           await handleCommand(text, chatId, env);
         } else {
-          await saveMemo(text, [], chatId, env);
+          await saveMemo(text, [], chatId, env, `message:${chatId}:${message.message_id}`);
         }
       }
 
       return new Response('OK', { status: 200 });
 
     } catch (error) {
-      console.error('错误:', error);
-      return new Response('OK', { status: 200 });
+      reportFailure(error);
+      return new Response('Publish temporarily unavailable', { status: 503 });
     }
   }
 };
 
 // 单图保持原有的立即发布行为。
 async function handlePhoto(message, chatId, env) {
-  try {
-    const resource = await uploadTelegramPhoto(message, env);
-    const content = message.caption?.trim() || '📷';
-    await saveMemo(content, [resource], chatId, env);
-  } catch (error) {
-    console.error('图片处理错误:', error);
-    await sendMessage(env.TELEGRAM_BOT_TOKEN, chatId, `❌ 上传失败: ${error.message}`);
-  }
+  const resource = await uploadTelegramPhoto(message, env);
+  const content = message.caption?.trim() || '📷';
+  await saveMemo(content, [resource], chatId, env, `message:${chatId}:${message.message_id}`);
+}
+
+// Keep bot-token URLs, captions, response bodies and stack traces out of logs.
+function reportFailure(error) {
+  const stages = ['telegram_getFile', 'telegram_download', 'r2_put', 'supabase_insert', 'supabase_verify', 'telegram_ack'];
+  console.error(JSON.stringify({
+    event: 'memo_publish_failed',
+    stage: stages.includes(error?.stage) ? error.stage : 'unknown',
+    status: Number.isInteger(error?.status) ? error.status : null,
+  }));
 }
 
 async function queueMediaGroup(message, chatId, env) {
@@ -137,10 +139,10 @@ export class MediaGroupAggregator {
       }
 
       const caption = messages.find((message) => message.caption?.trim())?.caption?.trim();
-      await saveMemo(caption || '📷', resources, album.chatId, this.env);
+      await saveMemo(caption || '📷', resources, album.chatId, this.env, `album:${album.chatId}:${album.mediaGroupId}`);
       await this.state.storage.delete('album');
     } catch (error) {
-      console.error('相册处理错误:', error);
+      reportFailure(error);
       album.attempts = (album.attempts || 0) + 1;
 
       if (album.attempts < 3) {
@@ -149,35 +151,47 @@ export class MediaGroupAggregator {
         return;
       }
 
-      await this.state.storage.delete('album');
-      await sendMessage(
+      // Keep the source update for recovery after retries are exhausted.
+      await this.state.storage.put('album', album);
+      if (album.attempts === 3) await sendMessage(
         this.env.TELEGRAM_BOT_TOKEN,
         album.chatId,
-        `❌ 相册上传失败: ${error.message}`,
+        '❌ 相册暂未发布，原消息已保留，等待恢复；请勿反复重发。',
       );
     }
   }
 }
 
+async function runStage(stage, operation) {
+  try { return await operation(); }
+  catch (cause) {
+    const error = new Error('发布暂时失败');
+    error.stage = stage;
+    error.status = Number.isInteger(cause?.status) ? cause.status : null;
+    throw error;
+  }
+}
+
 async function uploadTelegramPhoto(message, env) {
   const photo = message.photo[message.photo.length - 1];
-  const fileInfoResponse = await fetch(
-    `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getFile?file_id=${encodeURIComponent(photo.file_id)}`,
-  );
-  const fileInfo = await fileInfoResponse.json();
-  if (!fileInfoResponse.ok || !fileInfo.ok) throw new Error('获取文件失败');
-
-  const fileUrl = `https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN}/${fileInfo.result.file_path}`;
-  const imageResponse = await fetch(fileUrl);
-  if (!imageResponse.ok) throw new Error(`下载图片失败: ${imageResponse.status}`);
-  const imageData = await imageResponse.arrayBuffer();
+  const fileInfo = await runStage('telegram_getFile', async () => {
+    const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/getFile?file_id=${encodeURIComponent(photo.file_id)}`);
+    const info = await response.json();
+    if (!response.ok || !info.ok || !info.result?.file_path) throw { status: info.error_code || response.status };
+    return info;
+  });
+  const imageData = await runStage('telegram_download', async () => {
+    const response = await fetch(`https://api.telegram.org/file/bot${env.TELEGRAM_BOT_TOKEN}/${fileInfo.result.file_path}`);
+    if (!response.ok) throw { status: response.status };
+    return response.arrayBuffer();
+  });
 
   // 使用 Telegram 消息时间和 file_unique_id 生成确定性文件名，重试不会产生垃圾副本。
   const timestamp = Number(message.date) * 1000 || Date.now();
   const fileName = `memos/${timestamp}-${photo.file_unique_id}.jpg`;
-  await env.R2_BUCKET.put(fileName, imageData, {
+  await runStage('r2_put', () => env.R2_BUCKET.put(fileName, imageData, {
     httpMetadata: { contentType: 'image/jpeg' },
-  });
+  }));
 
   return {
     type: 'image/jpeg',
@@ -188,41 +202,46 @@ async function uploadTelegramPhoto(message, env) {
 }
 
 // 保存 memo
-async function saveMemo(content, resources, chatId, env) {
-  try {
-    const response = await fetch(
-      `${env.SUPABASE_URL}/rest/v1/memos`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-        },
-        body: JSON.stringify({
-          content: content,
-          visibility: 'public',
-          tags: extractTags(content),
-          resources: resources
-        })
-      }
-    );
+async function memoId(sourceKey) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`telegram-memos:${sourceKey}`))).slice(0, 16);
+  bytes[6] = (bytes[6] & 15) | 128; // UUIDv8: application-defined deterministic hash.
+  bytes[8] = (bytes[8] & 63) | 128;
+  const h = [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
 
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Supabase: ${response.status} ${error}`);
+async function saveMemo(content, resources, chatId, env, sourceKey) {
+  const id = sourceKey ? await memoId(sourceKey) : undefined;
+  const headers = {
+    'Content-Type': 'application/json',
+    apikey: env.SUPABASE_ANON_KEY,
+    Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+  };
+  await runStage('supabase_insert', async () => {
+    const response = await fetch(`${env.SUPABASE_URL}/rest/v1/memos`, {
+      method: 'POST',
+      headers: { ...headers, Prefer: 'resolution=ignore-duplicates' },
+      body: JSON.stringify({ ...(id ? { id } : {}), content, visibility: 'public', tags: extractTags(content), resources }),
+    });
+    if (!response.ok) throw { status: response.status };
+  });
+  if (id) await runStage('supabase_verify', async () => {
+    const response = await fetch(`${env.SUPABASE_URL}/rest/v1/memos?id=eq.${id}&select=id,resources`, { headers });
+    if (!response.ok) throw { status: response.status };
+    const rows = await response.json();
+    const saved = rows[0]?.resources;
+    // An ignored conflict must not silently discard a late/new album resource.
+    if (rows.length !== 1 || !Array.isArray(saved) || saved.length !== resources.length ||
+        resources.some((resource, i) => resource.filename !== saved[i]?.filename || resource.url !== saved[i]?.url)) {
+      throw { status: 409 };
     }
-
-    const hasImage = resources.length > 0;
-    await sendMessage(
-      env.TELEGRAM_BOT_TOKEN,
-      chatId,
-      hasImage ? `✅ 图片 Memo 已发布！` : '✅ Memo 已保存！'
-    );
-
-  } catch (error) {
-    console.error('保存错误:', error);
-    await sendMessage(env.TELEGRAM_BOT_TOKEN, chatId, `❌ 保存失败: ${error.message}`);
+  });
+  try {
+    await sendMessage(env.TELEGRAM_BOT_TOKEN, chatId,
+      resources.length ? '✅ 图片 Memo 已发布！' : '✅ Memo 已保存！');
+  } catch {
+    // The database commit is final; an acknowledgement failure is not a publish failure.
+    reportFailure({ stage: 'telegram_ack' });
   }
 }
 
@@ -298,8 +317,8 @@ async function listMemos(chatId, env) {
       `${env.SUPABASE_URL}/rest/v1/memos?select=id,content,created_at&order=created_at.desc&limit=5`,
       {
         headers: {
-          'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          'apikey': env.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
         }
       }
     );
@@ -345,8 +364,8 @@ async function deleteLatestMemo(chatId, env) {
       `${env.SUPABASE_URL}/rest/v1/memos?select=id,content&order=created_at.desc&limit=1`,
       {
         headers: {
-          'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          'apikey': env.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
         }
       }
     );
@@ -371,8 +390,8 @@ async function deleteLatestMemo(chatId, env) {
       {
         method: 'DELETE',
         headers: {
-          'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          'apikey': env.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
         }
       }
     );
@@ -401,8 +420,8 @@ async function deleteMemo(shortId, chatId, env) {
       `${env.SUPABASE_URL}/rest/v1/memos?select=id&order=created_at.desc&limit=20`,
       {
         headers: {
-          'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          'apikey': env.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
         }
       }
     );
@@ -425,8 +444,8 @@ async function deleteMemo(shortId, chatId, env) {
       {
         method: 'DELETE',
         headers: {
-          'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          'apikey': env.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
         }
       }
     );
@@ -448,8 +467,8 @@ async function getStats(chatId, env) {
       `${env.SUPABASE_URL}/rest/v1/memos?select=count`,
       {
         headers: {
-          'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          'apikey': env.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
           'Prefer': 'count=exact'
         }
       }
@@ -478,8 +497,8 @@ async function savePrivateMemo(content, chatId, env) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'apikey': env.SUPABASE_SERVICE_ROLE_KEY,
-          'Authorization': `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          'apikey': env.SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${env.SUPABASE_ANON_KEY}`,
         },
         body: JSON.stringify({
           content: content,

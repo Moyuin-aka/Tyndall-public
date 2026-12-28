@@ -94,11 +94,17 @@ export const resolvePostForLocale = (
   return { post, isFallback };
 };
 
+export type LocalizedPost = {
+  key: string;
+  post: CollectionEntry<'blog'>;
+  isFallback: boolean;
+};
+
 export const localizePosts = (
   posts: CollectionEntry<'blog'>[],
   preferredLocale: string,
   fallbackLocale = DEFAULT_LOCALE
-) => {
+): LocalizedPost[] => {
   const byKey = buildBuckets(posts, preferredLocale, fallbackLocale);
   return Array.from(byKey.entries())
     .map(([key, bucket]) => {
@@ -106,9 +112,71 @@ export const localizePosts = (
       if (!post) return null;
       return { key, post, isFallback: post.data.lang !== preferredLocale };
     })
-    .filter(Boolean) as { key: string; post: CollectionEntry<'blog'>; isFallback: boolean }[];
+    .filter(Boolean) as LocalizedPost[];
 };
 
 export const sortByPubDateDesc = <T extends { post: CollectionEntry<'blog'> }>(
   items: T[]
 ) => items.sort((a, b) => b.post.data.pubDate.valueOf() - a.post.data.pubDate.valueOf());
+
+export const BLOG_PAGE_SIZE = 10;
+
+export function generatePageNumbers(current: number, total: number): (number | 'ellipsis')[] {
+  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+
+  const pages: (number | 'ellipsis')[] = [1];
+  if (current <= 2) {
+    pages.push(2, 'ellipsis', total);
+  } else if (current >= total - 1) {
+    pages.push('ellipsis', total - 1, total);
+  } else {
+    pages.push('ellipsis', current, 'ellipsis', total);
+  }
+  return pages;
+}
+
+export function buildBlogPaginationPaths(
+  allPosts: CollectionEntry<'blog'>[],
+  locale: string,
+  pageSize = BLOG_PAGE_SIZE
+) {
+  const sortedPosts = sortByPubDateDesc(
+    localizePosts(filterPostsBySection(allPosts, 'blog'), locale)
+  );
+  const totalPages = Math.ceil(sortedPosts.length / pageSize);
+
+  return Array.from({ length: totalPages }, (_, index) => {
+    const pageNum = index + 1;
+    const start = index * pageSize;
+    return {
+      params: { page: String(pageNum) },
+      props: {
+        posts: sortedPosts.slice(start, start + pageSize),
+        currentPage: pageNum,
+        totalPages,
+      },
+    };
+  });
+}
+
+export function buildSectionSlugPaths(
+  allPosts: CollectionEntry<'blog'>[],
+  section: ContentSection
+) {
+  const keys = new Set(filterPostsBySection(allPosts, section).map(getTranslationKey));
+  return Array.from(keys).map((key) => ({
+    params: { slug: key },
+    props: { translationKey: key },
+  }));
+}
+
+export function buildCategoryPaths(allPosts: CollectionEntry<'blog'>[]) {
+  const blogPosts = filterPostsBySection(allPosts, 'blog');
+  const categories = new Set<string>();
+  for (const post of blogPosts) {
+    categories.add(getPostCategory(post));
+  }
+  return Array.from(categories).map((category) => ({
+    params: { category },
+  }));
+}

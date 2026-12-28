@@ -5,11 +5,11 @@
 import { navigate } from "astro:transitions/client";
 
 // 全局状态
-let menuClickHandler: (() => void) | null = null;
-let outsideClickHandler: ((e: MouseEvent) => void) | null = null;
-let keyboardShortcutHandler: ((e: KeyboardEvent) => void) | null = null;
+let pageListeners = new AbortController();
+let initialized = false;
 let lastScrollY = 0;
 let ticking = false;
+let scrollPositionNeedsSync = false;
 const scrollThreshold = 100;
 
 /**
@@ -17,48 +17,60 @@ const scrollThreshold = 100;
  */
 function setupMoreDropdown() {
   const dropdown = document.querySelector(".nav-more-dropdown");
-  if (!dropdown || (dropdown as HTMLElement).dataset.initialized) return;
-
-  (dropdown as HTMLElement).dataset.initialized = "true";
+  if (!dropdown) return;
   const toggle = dropdown.querySelector(".more-toggle");
   if (!toggle) return;
 
-  const open = () => dropdown.classList.add("is-open");
-  const close = () => dropdown.classList.remove("is-open");
+  const setOpen = (open: boolean) => {
+    dropdown.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+  const close = () => setOpen(false);
 
   toggle.addEventListener("click", (e: Event) => {
     e.stopPropagation();
-    dropdown.classList.toggle("is-open");
-  });
+    const willOpen = !dropdown.classList.contains("is-open");
+    if (willOpen) {
+      const langDropdown = document.querySelector(".lang-dropdown");
+      if (langDropdown?.classList.contains("is-open")) {
+        langDropdown.classList.remove("is-open");
+        langDropdown.querySelector(".dropdown-toggle")?.setAttribute("aria-expanded", "false");
+      }
+    }
+    setOpen(willOpen);
+  }, { signal: pageListeners.signal });
 
   document.addEventListener("click", (e) => {
     if (!dropdown.contains(e.target as Node)) {
       close();
     }
-  });
+  }, { signal: pageListeners.signal });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && dropdown.classList.contains("is-open")) {
       close();
       (toggle as HTMLElement).focus();
     }
-  });
+  }, { signal: pageListeners.signal });
 }
 
 /**
  * 更新导航链接的激活状态
  */
 function updateActiveNavLink() {
-  const currentPath = window.location.pathname;
+  const currentPath = normalizePath(window.location.pathname);
   const navLinks = document.querySelectorAll(".nav-links .link");
 
   navLinks.forEach((link) => {
     const href = link.getAttribute("href");
     if (!href) return;
 
-    const isExactMatch = href === currentPath;
+    const normalizedHref = normalizePath(href);
+    const isExactMatch = normalizedHref === currentPath;
     const isPrefixMatch =
-      href !== "/" && href !== "/en/" && currentPath.startsWith(href);
+      normalizedHref !== "/" &&
+      normalizedHref !== "/en" &&
+      currentPath.startsWith(`${normalizedHref}/`);
 
     if (isExactMatch || isPrefixMatch) {
       link.classList.add("active");
@@ -66,6 +78,27 @@ function updateActiveNavLink() {
       link.classList.remove("active");
     }
   });
+
+  const moreDropdown = document.querySelector(".nav-more-dropdown");
+  const moreItems = document.querySelectorAll(".more-menu .more-item");
+  let hasActiveMore = false;
+
+  moreItems.forEach((item) => {
+    const href = item.getAttribute("href");
+    if (!href) return;
+    const normalizedHref = normalizePath(href);
+    const isMatch =
+      normalizedHref === currentPath ||
+      (normalizedHref !== "/" &&
+        normalizedHref !== "/en" &&
+        currentPath.startsWith(`${normalizedHref}/`));
+    item.classList.toggle("is-active", isMatch);
+    if (isMatch) hasActiveMore = true;
+  });
+
+  if (moreDropdown) {
+    moreDropdown.classList.toggle("has-active", hasActiveMore);
+  }
 }
 
 function normalizePath(path: string) {
@@ -185,11 +218,7 @@ function navigateWithTransition(href: string) {
 }
 
 function initKeyboardShortcuts() {
-  if (keyboardShortcutHandler) {
-    document.removeEventListener("keydown", keyboardShortcutHandler);
-  }
-
-  keyboardShortcutHandler = (event: KeyboardEvent) => {
+  const keyboardShortcutHandler = (event: KeyboardEvent) => {
     if (
       event.defaultPrevented ||
       event.repeat ||
@@ -226,7 +255,7 @@ function initKeyboardShortcuts() {
     }
   };
 
-  document.addEventListener("keydown", keyboardShortcutHandler);
+  document.addEventListener("keydown", keyboardShortcutHandler, { signal: pageListeners.signal });
 }
 
 /**
@@ -246,6 +275,12 @@ function initMobileMenu() {
 
   const mq = window.matchMedia("(max-width: 768px)");
 
+  const restoreNavPlacement = () => {
+    if (navLinks.parentElement !== navContent || navLinks.nextElementSibling !== controls) {
+      navContent.insertBefore(navLinks, controls);
+    }
+  };
+
   const openMenu = () => {
     header.classList.add("is-menu-open");
     buildMobileMenu();
@@ -256,7 +291,7 @@ function initMobileMenu() {
 
   const closeMenu = () => {
     header.classList.remove("is-menu-open");
-    navContent.insertBefore(navLinks, controls);
+    restoreNavPlacement();
     dropdown.classList.remove("open");
     dropdown.setAttribute("aria-hidden", "true");
     menuToggle.setAttribute("aria-expanded", "false");
@@ -342,26 +377,18 @@ function initMobileMenu() {
       if (header.classList.contains("is-menu-open")) {
         closeMenu();
       }
-      navContent.insertBefore(navLinks, controls);
+      restoreNavPlacement();
     } else if (!header.classList.contains("is-menu-open")) {
-      navContent.insertBefore(navLinks, controls);
+      restoreNavPlacement();
     }
   };
 
-  // 移除旧的事件监听器
-  if (menuClickHandler) {
-    menuToggle.removeEventListener("click", menuClickHandler);
-  }
-  if (outsideClickHandler) {
-    document.removeEventListener("click", outsideClickHandler);
-  }
-
   // 创建新的事件处理器
-  menuClickHandler = () => {
+  const menuClickHandler = () => {
     header.classList.contains("is-menu-open") ? closeMenu() : openMenu();
   };
 
-  outsideClickHandler = (e: MouseEvent) => {
+  const outsideClickHandler = (e: MouseEvent) => {
     if (!header.classList.contains("is-menu-open")) return;
     const target = e.target as HTMLElement;
     if (!dropdown.contains(target) && !menuToggle.contains(target)) {
@@ -369,10 +396,16 @@ function initMobileMenu() {
     }
   };
 
-  menuToggle.addEventListener("click", menuClickHandler);
-  document.addEventListener("click", outsideClickHandler);
+  menuToggle.addEventListener("click", menuClickHandler, { signal: pageListeners.signal });
+  document.addEventListener("click", outsideClickHandler, { signal: pageListeners.signal });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && header.classList.contains("is-menu-open")) {
+      closeMenu();
+      (menuToggle as HTMLElement).focus();
+    }
+  }, { signal: pageListeners.signal });
 
-  mq.addEventListener("change", ensurePlacement);
+  mq.addEventListener("change", ensurePlacement, { signal: pageListeners.signal });
   ensurePlacement();
 }
 
@@ -380,14 +413,18 @@ function initMobileMenu() {
  * 处理滚动事件 - 自动隐藏/显示 header
  */
 function handleScroll() {
-  const currentScrollY = window.scrollY;
-
-  // 首页不隐藏 header（/ 或 /en/）
-  const pathname = window.location.pathname;
-  const isHomePage = pathname === "/" || pathname === "/en/" || pathname === "/en";
-
   if (!ticking) {
+    // Read in the scroll event before queuing style writes; never force a
+    // scroll-position read from astro:after-swap while the new DOM is dirty.
+    const currentScrollY = window.scrollY;
     window.requestAnimationFrame(() => {
+      ticking = false;
+      if (scrollPositionNeedsSync) {
+        lastScrollY = currentScrollY;
+        scrollPositionNeedsSync = false;
+      }
+      const pathname = window.location.pathname;
+      const isHomePage = pathname === "/" || pathname === "/en/" || pathname === "/en";
       const header = document.querySelector("header");
       if (!header) return;
 
@@ -396,7 +433,6 @@ function handleScroll() {
         header.classList.remove("header-hidden");
         dispatchHeaderVisibilityEvent(true);
         lastScrollY = currentScrollY;
-        ticking = false;
         return;
       }
 
@@ -414,7 +450,6 @@ function handleScroll() {
       }
 
       lastScrollY = currentScrollY;
-      ticking = false;
     });
 
     ticking = true;
@@ -443,6 +478,9 @@ function initScrollListener() {
  * 初始化 header 所有功能
  */
 function initializeHeader() {
+  // Release listeners holding the previous page's DOM, including matchMedia.
+  pageListeners.abort();
+  pageListeners = new AbortController();
   updateActiveNavLink();
   setupMoreDropdown();
   initMobileMenu();
@@ -470,30 +508,28 @@ function closeMobileMenuOnNavigate() {
  * 主入口函数
  */
 export function initHeaderBehavior() {
+  if (initialized) return;
+  initialized = true;
   // 立即执行或等待 DOM 加载
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
-      initializeHeader();
       initScrollListener();
-    });
+      initializeHeader();
+    }, { once: true });
   } else {
-    initializeHeader();
     initScrollListener();
+    initializeHeader();
   }
 
   // 页面切换前：关闭移动端菜单（解决 persist 导致菜单状态保留的问题）
   document.addEventListener("astro:before-swap", () => {
+    scrollPositionNeedsSync = true;
     closeMobileMenuOnNavigate();
+    pageListeners.abort();
   });
 
   // 页面切换后重新初始化
   document.addEventListener("astro:after-swap", () => {
-    // 清除初始化标记
-    const dropdown = document.querySelector(".nav-more-dropdown");
-    if (dropdown) {
-      delete (dropdown as HTMLElement).dataset.initialized;
-    }
     initializeHeader();
-    lastScrollY = window.scrollY;
   });
 }

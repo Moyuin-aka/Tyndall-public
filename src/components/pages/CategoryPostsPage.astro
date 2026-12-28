@@ -1,0 +1,181 @@
+---
+import { useTranslations } from '@utils/ui';
+import { getCollection } from 'astro:content';
+import Layout from '@layouts/Layout.astro';
+import {
+  filterPostsBySection,
+  getCategoryDisplayName,
+  getPostCategory,
+  getSectionPostUrl,
+  localizePosts,
+  sortByPubDateDesc,
+} from '@utils/posts';
+
+interface Props {
+  category: string;
+}
+
+const { category } = Astro.props;
+const locale = Astro.currentLocale ?? 'zh';
+const t = useTranslations(locale);
+const localePrefix = locale === 'en' ? '/en' : '';
+
+const all = await getCollection('blog', ({ data }) => data.published !== false);
+const blogPosts = filterPostsBySection(all, 'blog');
+const matchingPosts = blogPosts.filter((post) => getPostCategory(post) === category);
+const categoryPosts = sortByPubDateDesc(localizePosts(matchingPosts, locale));
+
+const displayName = getCategoryDisplayName(category, locale);
+---
+
+<Layout title={`${displayName} - ${t('categories_hero_subtitle')}`}>
+  <main class="category-posts-container">
+    <header class="category-header">
+      <a href={`${localePrefix}/categories`} class="back-link">
+        ← {t('nav_categories')}
+      </a>
+      <div class="category-title-section">
+        <p class="category-subtitle">{t('categories_hero_subtitle')}</p>
+        <h1 class="category-title">{displayName}</h1>
+        <p class="category-count">
+          {categoryPosts.length} {t('category_posts_count')}
+        </p>
+      </div>
+    </header>
+
+    <section class="posts-list">
+      {categoryPosts.map(({ key, post }) => (
+        <article class="post-item">
+          <a href={getSectionPostUrl(key, 'blog', locale)} class="post-link">
+            <h2 class="post-title">{post.data.title}</h2>
+          </a>
+          {post.data.description && <p class="post-description">{post.data.description}</p>}
+          <time datetime={post.data.pubDate.toISOString()} class="post-date">
+            {post.data.pubDate.toLocaleDateString(locale, {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            })}
+          </time>
+        </article>
+      ))}
+    </section>
+
+    {categoryPosts.length === 0 && (
+      <div class="empty-state">
+        <p>{locale === 'zh' ? '这个分类还没有文章' : 'No posts in this category yet'}</p>
+      </div>
+    )}
+  </main>
+</Layout>
+
+<style>
+  .category-posts-container {
+    font-family: var(--font-serif);
+    max-width: 800px;
+    margin: 5rem auto 2rem;
+    padding: 20px;
+  }
+
+  .category-header {
+    margin-bottom: 3rem;
+  }
+
+  .back-link {
+    display: inline-block;
+    color: var(--purple);
+    text-decoration: none;
+    font-size: 0.95rem;
+    margin-bottom: 2rem;
+    transition: opacity 0.2s ease;
+  }
+
+  .back-link:hover {
+    opacity: 0.7;
+  }
+
+  .category-title-section {
+    text-align: center;
+    padding: 2rem 0;
+    border-bottom: 1px solid rgba(162, 89, 236, 0.2);
+  }
+
+  .category-subtitle {
+    font-family: var(--font-serif);
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    color: var(--grey);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .category-title {
+    font-family: var(--font-serif);
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+
+  .category-count {
+    font-size: 1rem;
+    color: var(--grey);
+  }
+
+  .posts-list {
+    margin-top: 3rem;
+  }
+
+  .post-item {
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid rgba(162, 89, 236, 0.1);
+  }
+
+  .post-item:last-child {
+    border-bottom: none;
+  }
+
+  .post-link {
+    text-decoration: none;
+    color: var(--text);
+    transition: color 0.2s ease;
+  }
+
+  .post-title {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .post-link:hover .post-title {
+    color: var(--purple);
+  }
+
+  .post-description {
+    font-size: 1rem;
+    color: var(--text);
+    opacity: 0.7;
+    line-height: 1.6;
+    margin-bottom: 0.8rem;
+  }
+
+  .post-date {
+    font-size: 0.85rem;
+    color: var(--grey);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--grey);
+    font-size: 1.1rem;
+  }
+
+  @media (max-width: 768px) {
+    .category-title {
+      font-size: 2rem;
+    }
+  }
+</style>

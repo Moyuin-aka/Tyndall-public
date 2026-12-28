@@ -1,0 +1,667 @@
+---
+import SectionHero from '@components/SectionHero.astro';
+import { useTranslations } from '@utils/ui';
+import { getCollection } from 'astro:content';
+import { filterPostsBySection, localizePosts, getSectionPostUrl } from '@utils/posts';
+import { groupNotebooks, getNotebookUrl } from '@utils/notebooks';
+
+const { locale = 'zh' } = Astro.props;
+const en = locale === 'en';
+const t = useTranslations(locale);
+const entries = localizePosts(
+  filterPostsBySection(await getCollection('blog', ({ data }) => data.published !== false), 'notes'),
+  locale,
+);
+const notebooks = groupNotebooks(entries, locale);
+
+const MAX_TICKS = 10;
+---
+
+<main class="notebook-library" data-notebook-library data-locale={locale}>
+  <SectionHero subtitle="NOTES" title={t('notes_hero_slogan')}>
+    <a
+      slot="action"
+      href={`${en ? '/en' : ''}/notes?view=all#notebook-contents`}
+      class="hero-optical-action"
+      data-all-notes
+    >
+      <span class="hero-action-dot" aria-hidden="true"></span>
+      <span class="hero-action-label">{en ? 'ALL NOTES' : '全部笔记'}</span>
+      <span class="hero-action-arrow" aria-hidden="true">↗</span>
+    </a>
+  </SectionHero>
+
+  <div class="library-meta-row">
+    <a class="all-notes-v1" href={`${en ? '/en' : ''}/notes?view=all#notebook-contents`} data-all-notes>
+      {en ? 'All notes ↗' : '全部笔记 ↗'}
+    </a>
+  </div>
+
+  <!-- 2-Column Open Optical Archive Grid -->
+  <nav class="archive-matrix" data-archive-matrix aria-label={en ? 'Choose a notebook' : '选择笔记本'}>
+    {notebooks.map((book, index) => {
+      const activeTicks = Math.min(MAX_TICKS, Math.max(1, book.notes.length));
+      return (
+        <a
+          class="archive-cell"
+          href={getNotebookUrl(book.id, locale)}
+          data-book-link={book.id}
+          aria-label={book.title}
+        >
+          <div class="cell-left">
+            <span class="cell-index">{String(index + 1).padStart(2, '0')}</span>
+            <span class="cell-title">{book.title}</span>
+          </div>
+
+          <div class="cell-right">
+            <span class="cell-ticks" aria-hidden="true">
+              {Array.from({ length: MAX_TICKS }).map((_, tickIdx) => (
+                <span class:list={['cell-tick', { 'is-lit': tickIdx < activeTicks }]} />
+              ))}
+            </span>
+            <span class="cell-arrow" aria-hidden="true">↗</span>
+          </div>
+        </a>
+      );
+    })}
+  </nav>
+
+  <div class="shelf-selection" data-shelf-selection hidden>
+    <span data-selection-label aria-live="polite"></span>
+    <a href="#notebook-contents">{en ? 'Open contents ↓' : '阅读目录 ↓'}</a>
+  </div>
+
+  <section class="notebook-contents" id="notebook-contents" aria-label={en ? 'Notebook contents' : '笔记目录'}>
+    <div class="contents-toolbar">
+      <div>
+        <p class="eyebrow">CONTENTS</p>
+        <h2 data-contents-title>{en ? 'All notes' : '全部笔记'}</h2>
+      </div>
+      <a class="all-notes" href={`${en ? '/en' : ''}/notes?view=all#notebook-contents`} data-all-notes>
+        {en ? 'All notebooks' : '查看全部'}
+      </a>
+    </div>
+    <label class="notes-search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15 15 6 6" />
+      </svg>
+      <span class="sr-only">{en ? 'Search notes in this selection' : '搜索当前笔记本'}</span>
+      <input type="search" data-notes-search placeholder={en ? 'Search titles or content…' : '搜索标题或正文…'} />
+    </label>
+    <p class="result-count" data-result-count aria-live="polite"></p>
+    {notebooks.map((book) => (
+      <section class="book-section" data-book-section={book.id} data-book-title={book.title}>
+        <h3>
+          <span>{book.title}</span>
+        </h3>
+        <ol>
+          {book.notes.map(({ key, post, isFallback }, index) => (
+            <li data-note-row data-search={`${post.data.title} ${post.data.description || ''} ${post.body || ''}`.toLowerCase()}>
+              <a href={getSectionPostUrl(key, 'notes', locale)}>
+                <span class="note-number">{String(index + 1).padStart(2, '0')}</span>
+                <div class="note-copy">
+                  <h4>{post.data.title}</h4>
+                  {post.data.description && <p>{post.data.description}</p>}
+                  {isFallback && <span class="original">{en ? 'Original language' : '原文'}</span>}
+                </div>
+                <span class="note-arrow" aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+    <p class="empty-message" data-empty hidden>
+      {en ? 'No matching notes. Try another keyword or notebook.' : '没有找到匹配的笔记，试试其他关键词或笔记本。'}
+    </p>
+    {entries.length === 0 && <p>{en ? 'No notes yet.' : '暂无笔记。'}</p>}
+  </section>
+</main>
+
+<script>
+  function initNotebooks() {
+    const root = document.querySelector<HTMLElement>('[data-notebook-library]');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = 'true';
+    const en = root.dataset.locale === 'en';
+    const input = root.querySelector<HTMLInputElement>('[data-notes-search]')!;
+    const sections = [...root.querySelectorAll<HTMLElement>('[data-book-section]')];
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-book-link]')];
+
+    const render = () => {
+      const params = new URLSearchParams(location.search);
+      const requested = params.get('notebook');
+      const selected = sections.find((section) => section.dataset.bookSection === requested);
+      const query = input.value.toLowerCase().trim();
+      root.querySelector<HTMLElement>('#notebook-contents')!.hidden =
+        !selected && params.get('view') !== 'all' && sections.length > 0;
+      root.dataset.openBook = selected ? 'true' : 'false';
+      root.querySelector<HTMLElement>('[data-shelf-selection]')!.hidden = !selected;
+      root.querySelector<HTMLElement>('[data-selection-label]')!.textContent =
+        selected?.dataset.bookTitle || '';
+
+      let count = 0;
+      sections.forEach((section) => {
+        let shown = 0;
+        section.querySelectorAll<HTMLElement>('[data-note-row]').forEach((row) => {
+          row.hidden = (!!selected && section !== selected) || !(row.dataset.search || '').includes(query);
+          if (!row.hidden) shown++;
+        });
+        section.hidden = shown === 0;
+        count += shown;
+      });
+
+      links.forEach((link) => {
+        if (link.dataset.bookLink === selected?.dataset.bookSection) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+
+      root.querySelector<HTMLElement>('[data-contents-title]')!.textContent =
+        selected?.dataset.bookTitle || (en ? 'All notes' : '全部笔记');
+      const resultCountEl = root.querySelector<HTMLElement>('[data-result-count]')!;
+      resultCountEl.hidden = !query;
+      resultCountEl.textContent = query ? (en ? `${count} notes` : `${count} 篇笔记`) : '';
+      root.querySelector<HTMLElement>('[data-empty]')!.hidden = count !== 0 || sections.length === 0;
+      input.placeholder = selected
+        ? en
+          ? `Search ${selected.dataset.bookTitle}…`
+          : `在「${selected.dataset.bookTitle}」中搜索…`
+        : en
+          ? 'Search all notes…'
+          : '搜索全部笔记…';
+    };
+
+    root.addEventListener('click', (event) => {
+      const target =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>('[data-book-link], [data-all-notes]')
+          : null;
+      if (!target || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState(null, '', target.href);
+      input.value = '';
+      render();
+      if (target.hasAttribute('data-all-notes') || target.hasAttribute('data-book-link')) {
+        root
+          .querySelector('#notebook-contents')
+          ?.scrollIntoView({
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+            block: 'start',
+          });
+      }
+    });
+
+    input.addEventListener('input', render);
+    const onPopState = () => {
+      input.value = '';
+      render();
+    };
+    window.addEventListener('popstate', onPopState);
+    document.addEventListener('astro:before-swap', () => window.removeEventListener('popstate', onPopState), {
+      once: true,
+    });
+    render();
+  }
+
+  document.addEventListener('astro:page-load', initNotebooks);
+  if (document.readyState !== 'loading') initNotebooks();
+</script>
+
+<style>
+  .notebook-library {
+    max-width: 960px;
+    margin: 5.5rem auto 4rem;
+    padding: 0 28px;
+    color: var(--text);
+    font-family: var(--font-sans);
+  }
+
+  .library-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0.25rem 0 1.25rem;
+  }
+
+  .library-stats {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    color: var(--grey);
+    opacity: 0.72;
+  }
+
+  .all-notes-v1 {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+    color: var(--grey);
+    text-decoration: none;
+  }
+
+  .all-notes-v1:hover {
+    color: var(--purple);
+  }
+
+  :global(html[data-tyndall-mode="2.0"]) .library-meta-row,
+  :global(html[data-tyndall-mode="2.0"]) .all-notes-v1 {
+    display: none;
+  }
+
+  /* ── 2-Column Open Optical Archive Matrix (Clean Monochrome Baseline) ── */
+  .archive-matrix {
+    --line-base: color-mix(in srgb, var(--text) 14%, transparent);
+    --line-accent: var(--purple);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .archive-cell {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: 1.55rem 0;
+    color: var(--text);
+    text-decoration: none;
+    background: transparent;
+    transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .archive-cell:nth-child(odd) {
+    padding-right: 2.5rem;
+  }
+
+  .archive-cell:nth-child(even) {
+    padding-left: 2.5rem;
+  }
+
+  /* Tapered 1px horizontal hairline between rows */
+  .archive-cell::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent 0%, var(--line-base) 10%, var(--line-base) 90%, transparent 100%);
+  }
+
+  /* Left-to-right iris-violet / silver chase highlight along bottom 1px hairline */
+  .archive-cell::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--line-accent) 0%, var(--line-accent) 82%, transparent 100%);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .archive-cell:hover::after,
+  .archive-cell[aria-current]::after {
+    transform: scaleX(1);
+  }
+
+  /* Tapered 1px vertical center spine between left & right columns */
+  .archive-cell:nth-child(odd) {
+    background-image: linear-gradient(180deg, transparent 0%, var(--line-base) 18%, var(--line-base) 82%, transparent 100%);
+    background-size: 1px 100%;
+    background-position: right center;
+    background-repeat: no-repeat;
+  }
+
+  /* Quiet 18% recession on non-focused cells during gaze */
+  .archive-matrix.has-focus .archive-cell:not(.is-focused) {
+    opacity: 0.82;
+  }
+
+  .cell-left {
+    display: flex;
+    align-items: baseline;
+    gap: 1.05rem;
+    min-width: 0;
+  }
+
+  .cell-index {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--grey);
+    opacity: 0.68;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+    transition: color 0.25s ease, opacity 0.25s ease;
+  }
+
+  .cell-title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.24rem, 1.85vw, 1.38rem);
+    font-weight: 500;
+    letter-spacing: 0.025em;
+    line-height: 1.35;
+    color: var(--text);
+    transition:
+      transform 0.38s cubic-bezier(0.22, 1.28, 0.36, 1),
+      color 0.25s ease;
+  }
+
+  .archive-cell:hover .cell-title,
+  .archive-cell[aria-current] .cell-title {
+    transform: translate3d(4px, 0, 0);
+    color: var(--line-accent);
+  }
+
+  .archive-cell:hover .cell-index,
+  .archive-cell[aria-current] .cell-index {
+    color: var(--line-accent);
+    opacity: 1;
+  }
+
+  .cell-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+  }
+
+  /* Note-count driven 1px optical tick scale (strictly silver / iris-violet) */
+  .cell-ticks {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 10px;
+  }
+
+  .cell-tick {
+    width: 1px;
+    height: 4px;
+    background: var(--line-base);
+    opacity: 0.5;
+    transition: height 0.28s ease, background-color 0.25s ease, opacity 0.25s ease;
+  }
+
+  .cell-tick.is-lit {
+    height: 8px;
+    background: var(--grey);
+    opacity: 0.78;
+  }
+
+  .archive-cell:hover .cell-tick.is-lit,
+  .archive-cell[aria-current] .cell-tick.is-lit {
+    height: 10px;
+    background: var(--line-accent);
+    opacity: 0.95;
+  }
+
+  .cell-count {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--grey);
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+    transition: color 0.25s ease, opacity 0.25s ease;
+  }
+
+  .cell-arrow {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--grey);
+    opacity: 0.6;
+    display: inline-block;
+    transition:
+      transform 0.36s cubic-bezier(0.22, 1.32, 0.36, 1),
+      color 0.25s ease,
+      opacity 0.25s ease;
+  }
+
+  .archive-cell:hover .cell-count,
+  .archive-cell[aria-current] .cell-count {
+    color: var(--text);
+    opacity: 0.95;
+  }
+
+  .archive-cell:hover .cell-arrow,
+  .archive-cell[aria-current] .cell-arrow {
+    color: var(--line-accent);
+    opacity: 1;
+    transform: translate3d(2px, -2px, 0);
+  }
+
+  /* ── Selection & Contents Table ──────────────────────────────────────── */
+  .shelf-selection {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 1.5rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.06em;
+    color: var(--grey);
+  }
+
+  .shelf-selection a {
+    color: var(--text);
+    text-underline-offset: 4px;
+    padding: 0.4rem 0;
+  }
+
+  .eyebrow {
+    font: 500 0.68rem/1.6 var(--font-mono);
+    letter-spacing: 0.2em;
+    color: var(--grey);
+    margin: 0 0 0.45rem;
+  }
+
+  .notebook-contents {
+    position: relative;
+    margin-top: 3rem;
+    padding: 2.25rem 0 0;
+    border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+    scroll-margin-top: 100px;
+  }
+
+  .contents-toolbar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .contents-toolbar h2 {
+    font: 500 1.75rem/1.35 var(--font-serif);
+    margin: 0;
+  }
+
+  .all-notes {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+    color: var(--grey);
+    text-underline-offset: 5px;
+  }
+
+  .notes-search {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 14px 0;
+    margin-top: 1rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+    color: var(--grey);
+  }
+
+  .notes-search:focus-within {
+    border-color: var(--purple);
+  }
+
+  .notes-search input {
+    border: 0;
+    outline: 0;
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    color: var(--text);
+    font: 400 0.88rem/1.5 var(--font-sans);
+  }
+
+  .result-count {
+    color: var(--grey);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    margin: 0.8rem 0 1.8rem;
+  }
+
+  .book-section {
+    margin-bottom: 2.5rem;
+  }
+
+  .book-section h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--grey);
+    margin-bottom: 0.7rem;
+  }
+
+  .book-section h3 span:last-child {
+    font: 400 0.65rem var(--font-mono);
+    opacity: 0.7;
+  }
+
+  ol {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  li {
+    border-bottom: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+  }
+
+  li a {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    padding: 1.2rem 0;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  li a:hover h4 {
+    color: var(--purple);
+  }
+
+  .note-number {
+    font: 400 0.72rem var(--font-mono);
+    color: var(--grey);
+  }
+
+  .note-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  h4 {
+    margin: 0;
+    font: 500 1.08rem/1.55 var(--font-serif);
+    overflow-wrap: anywhere;
+  }
+
+  .note-copy p {
+    margin: 0.4rem 0 0;
+    color: var(--grey);
+    font-size: 0.8rem;
+    line-height: 1.65;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .original {
+    color: var(--grey);
+    font-size: 0.65rem;
+  }
+
+  .note-arrow {
+    color: var(--grey);
+  }
+
+  .empty-message {
+    padding: 2rem 0;
+    color: var(--grey);
+    line-height: 1.8;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--purple);
+    outline-offset: 4px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 768px) {
+    .notebook-library {
+      padding: 0 18px;
+    }
+
+    .archive-matrix {
+      grid-template-columns: 1fr;
+    }
+
+    .archive-cell:nth-child(odd),
+    .archive-cell:nth-child(even) {
+      padding: 1.3rem 0;
+      background-image: none;
+    }
+
+    .cell-ticks {
+      display: none;
+    }
+
+    .contents-toolbar h2 {
+      font-size: 1.5rem;
+    }
+
+    li a {
+      gap: 0.8rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .archive-cell,
+    .archive-cell::after,
+    .cell-title,
+    .cell-arrow,
+    .cell-tick {
+      transition: none !important;
+    }
+  }
+</style>

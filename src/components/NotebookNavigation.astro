@@ -1,0 +1,52 @@
+---
+import type { NoteEntry } from '@utils/notebooks';
+import { groupNotebooks, getNotebookId, getNotebookUrl } from '@utils/notebooks';
+import { getSectionPostUrl } from '@utils/posts';
+interface Props { entries: NoteEntry[]; currentKey: string; locale: string; }
+const { entries, currentKey, locale } = Astro.props;
+const books = groupNotebooks(entries, locale);
+const current = entries.find(entry => entry.key === currentKey);
+const currentId = current ? getNotebookId(current.post) : '';
+const currentBook = books.find(book => book.id === currentId);
+const en = locale === 'en';
+---
+<aside class="notebook-navigation" aria-label={en ? 'Notebook navigation' : '笔记本导航'}>
+  <details class="notebook-panel" data-notebook-panel>
+    <summary><span><span class="panel-eyebrow">{en ? 'NOTEBOOK' : '笔记本'}</span><strong>{currentBook?.title}</strong></span><span class="panel-toggle" aria-hidden="true">⌄</span></summary>
+    <nav class="notebook-tree" aria-label={en ? 'Switch notebooks and notes' : '切换笔记本与笔记'}>
+      {books.map(book => (
+        <details class="tree-book" open={book.id === currentId}>
+          <summary><span>{book.title}</span><span class="book-count">{book.notes.length}</span></summary>
+          <ol>
+            {book.notes.map(({ key, post }, index) => (
+              <li><a href={getSectionPostUrl(key, 'notes', locale)} aria-current={key === currentKey ? 'page' : undefined}><span class="entry-number">{String(index + 1).padStart(2, '0')}</span><span>{post.data.title}</span></a></li>
+            ))}
+          </ol>
+        </details>
+      ))}
+      <a class="back-to-book" href={getNotebookUrl(currentId, locale)}>{en ? 'View notebook contents ↗' : '查看本册目录 ↗'}</a>
+    </nav>
+  </details>
+</aside>
+
+<style>
+  .notebook-navigation { font-family: var(--font-sans); color: var(--text); margin: 2rem 0; }
+  .notebook-panel { border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); border-radius: 12px; }
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .notebook-panel > summary { padding: 1rem 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .panel-eyebrow { display: block; color: var(--grey); font-size: 0.62rem; letter-spacing: 0.12em; margin-bottom: 0.3rem; }
+  strong { font-family: var(--font-serif); font-size: 1rem; font-weight: 600; }
+  .panel-toggle { color: var(--grey); }
+  .notebook-panel[open] > summary .panel-toggle { transform: rotate(180deg); }
+  .notebook-tree { max-height: 55vh; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.65rem 0.75rem; }
+  .tree-book > summary { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0.45rem; font-size: 0.78rem; font-weight: 500; }
+  .book-count { font: 400 0.65rem var(--font-mono); color: var(--grey); }
+  ol { margin: 0 0 0.5rem; padding: 0; list-style: none; }
+  li a { display: flex; gap: 0.6rem; padding: 0.6rem 0.5rem; border-radius: 6px; color: var(--grey); text-decoration: none; font-size: 0.73rem; line-height: 1.6; overflow-wrap: anywhere; }
+  .entry-number { flex-shrink: 0; font: 400 0.62rem/1.9 var(--font-mono); }
+  li a:hover, li a[aria-current='page'] { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+  li a[aria-current='page'] { font-weight: 600; }
+  .back-to-book { display: block; color: var(--grey); text-decoration: none; padding: 1rem 0.5rem 0.25rem; font-size: 0.68rem; }
+  a:focus-visible, summary:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+</style>

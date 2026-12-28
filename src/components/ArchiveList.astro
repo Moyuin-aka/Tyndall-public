@@ -1,7 +1,7 @@
 ---
 import { useTranslations } from "@utils/ui";
-import { getCollection } from "astro:content";
-import { filterPostsBySection } from "@utils/posts";
+import { getCollection, type CollectionEntry } from "astro:content";
+import { filterPostsBySection, localizePosts } from "@utils/posts";
 
 const t = useTranslations(Astro.currentLocale);
 const locale = Astro.currentLocale ?? 'zh';
@@ -10,36 +10,18 @@ const fallbackPrefix = locale === 'en' ? '' : '/en';
 
 const allPosts = await getCollection("blog", ({ data }) => data.published !== false);
 const blogPosts = filterPostsBySection(allPosts, "blog");
+const displayPosts = localizePosts(blogPosts, locale);
 
-function stripLangPrefix(slug: string) {
-  return slug.replace(/^en\//, "");
+type LocalizedBlogPost = { key: string; post: CollectionEntry<"blog">; isFallback: boolean };
+const postsByYear: Record<string, LocalizedBlogPost[]> = {};
+for (const entry of displayPosts) {
+  const year = entry.post.data.pubDate.getFullYear().toString();
+  (postsByYear[year] ??= []).push(entry);
 }
 
-const byKey = new Map<string, any[]>();
-for (const p of blogPosts) {
-  const key = p.data.translationKey ?? stripLangPrefix(p.slug);
-  if (!byKey.has(key)) byKey.set(key, []);
-  byKey.get(key)!.push(p);
+for (const year of Object.keys(postsByYear)) {
+  postsByYear[year].sort((a, b) => b.post.data.pubDate.getTime() - a.post.data.pubDate.getTime());
 }
-
-const displayPosts = Array.from(byKey.values()).map((posts) => {
-  return posts.find((p) => p.data.lang === locale) || posts[0];
-});
-
-interface PostsByYear {
-  [year: string]: typeof displayPosts;
-}
-
-const postsByYear: PostsByYear = {};
-displayPosts.forEach((post) => {
-  const year = post.data.pubDate.getFullYear().toString();
-  if (!postsByYear[year]) postsByYear[year] = [];
-  postsByYear[year].push(post);
-});
-
-Object.keys(postsByYear).forEach((year) => {
-  postsByYear[year].sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
-});
 
 const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a));
 ---
@@ -70,9 +52,10 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
       type="text"
       class="search-input"
       placeholder={t("search_placeholder")}
+      aria-label={t("search_placeholder")}
       id="archive-search"
     />
-    <span class="search-results-count" id="search-count"></span>
+    <span class="search-results-count" id="search-count" role="status"></span>
   </div>
 
   {
@@ -80,10 +63,9 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
       <section class="year-section">
         <h2 class="year-title">{year}</h2>
         <ul class="posts-list">
-          {postsByYear[year].map((post) => {
+          {postsByYear[year].map(({ key: slug, post }) => {
             const postLang = post.data.lang;
             const isCurrentLang = postLang === locale;
-            const slug = post.data.translationKey ?? post.slug.replace(/^en\//, "");
             const href = isCurrentLang
               ? `${localePrefix}/blog/${slug}`
               : `${fallbackPrefix}/blog/${slug}`;
@@ -95,7 +77,6 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
               ? `${date.toLocaleDateString('en-US', { month: 'short' })} ${day}`
               : `${month} 月 ${day} 日`;
 
-            const tagsString = post.data.tags?.join(" ") || "";
             const bodyContent = post.body || "";
 
             return (
@@ -103,7 +84,6 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
                 class="post-item"
                 data-title={post.data.title.toLowerCase()}
                 data-description={(post.data.description || "").toLowerCase()}
-                data-tags={tagsString.toLowerCase()}
                 data-body={bodyContent.toLowerCase()}
               >
                 <div class="post-item-header">
@@ -129,12 +109,12 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
 
 <script>
   function initSearch() {
-    const searchInput = document.getElementById("archive-search") as HTMLInputElement;
+    const searchInput = document.getElementById("archive-search");
     const searchCount = document.getElementById("search-count");
     const postItems = document.querySelectorAll(".post-item");
     const yearSections = document.querySelectorAll(".year-section");
 
-    if (!searchInput || !searchCount) return;
+    if (!(searchInput instanceof HTMLInputElement) || !searchCount) return;
 
     function escapeHtml(text: string): string {
       return text
@@ -167,7 +147,7 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
       return result;
     }
 
-    function getExcerpt(text: string, query: string, maxLength = 150): string {
+    function getExcerpt(text: string, query: string): string {
       const index = text.indexOf(query);
       if (index === -1) return "";
 
@@ -190,7 +170,6 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
     function calculateRelevance(item: Element, query: string): { score: number; excerpt: string } {
       const title = item.getAttribute("data-title") || "";
       const description = item.getAttribute("data-description") || "";
-      const tags = item.getAttribute("data-tags") || "";
       const body = item.getAttribute("data-body") || "";
 
       let score = 0;
@@ -198,13 +177,12 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
 
       if (title.includes(query)) { score += 100; excerpt = getExcerpt(title, query); }
       if (description.includes(query)) { score += 50; if (!excerpt) excerpt = getExcerpt(description, query); }
-      if (tags.includes(query)) { score += 30; }
-      if (body.includes(query)) { score += 10; if (!excerpt) excerpt = getExcerpt(body, query, 120); }
+      if (body.includes(query)) { score += 10; if (!excerpt) excerpt = getExcerpt(body, query); }
 
       return { score, excerpt };
     }
 
-    function performSearch() {
+    const performSearch = () => {
       const query = searchInput.value.toLowerCase().trim();
 
       if (query === "") {
@@ -214,7 +192,7 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
           if (excerptEl) { excerptEl.style.display = "none"; excerptEl.innerHTML = ""; }
         });
         yearSections.forEach((section) => { (section as HTMLElement).style.display = ""; });
-        searchCount!.textContent = "";
+        searchCount.textContent = "";
         return;
       }
 
@@ -245,13 +223,13 @@ const years = Object.keys(postsByYear).sort((a, b) => parseInt(b) - parseInt(a))
       // locale is baked in at build time via data attribute on the container
       const isEn = document.documentElement.lang === 'en';
       if (results.length === 0) {
-        searchCount!.textContent = isEn ? "No results" : "无结果";
+        searchCount.textContent = isEn ? "No results" : "无结果";
       } else {
-        searchCount!.textContent = isEn
+        searchCount.textContent = isEn
           ? `${results.length} post${results.length > 1 ? 's' : ''}`
           : `${results.length} 篇`;
       }
-    }
+    };
 
     searchInput.addEventListener("input", performSearch);
   }

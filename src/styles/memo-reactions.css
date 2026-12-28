@@ -1,0 +1,38 @@
+.memo-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.memo-reaction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--grey, #737078);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.memo-reaction-count:empty { display: none; }
+.memo-reaction:hover { color: #b84769; background-color: #b847690c; }
+.memo-reaction[aria-pressed='true'] { color: #b84769; }
+.memo-reaction[aria-pressed='true'] svg { fill: currentColor; }
+.memo-reaction:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.memo-reaction:disabled { cursor: progress; opacity: 0.65; }
+.memo-reaction-status { font-size: 0.75rem; color: var(--grey, #737078); }
+html.dark .memo-reaction:hover,
+html.dark .memo-reaction[aria-pressed='true'] { color: #ed9eb5; }
+@media (prefers-reduced-motion: reduce) {
+  .memo-reaction { transition: none; }
+}

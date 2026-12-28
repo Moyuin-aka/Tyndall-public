@@ -1,4 +1,8 @@
 {
+  "rewrites": [
+    { "source": "/blog", "destination": "/blog/page/1" },
+    { "source": "/en/blog", "destination": "/en/blog/page/1" }
+  ],
   "headers": [
     {
       "source": "/fonts/(.*)",

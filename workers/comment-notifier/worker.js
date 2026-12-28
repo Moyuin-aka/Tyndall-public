@@ -11,7 +11,7 @@
  */
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env, _ctx) {
     // CORS headers
     const corsHeaders = {
       'Access-Control-Allow-Origin': '*',
@@ -37,7 +37,7 @@ export default {
       const { type, secret, comment, replyTo, postTitle, postUrl } = body;
 
       // 验证密钥
-      if (secret !== env.NOTIFY_SECRET) {
+      if (!env.NOTIFY_SECRET || secret !== env.NOTIFY_SECRET) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), {
           status: 401,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -333,24 +333,4 @@ function truncate(text, maxLength) {
   if (!text) return '';
   if (text.length <= maxLength) return text;
   return text.substring(0, maxLength) + '...';
-}
-
-/**
- * 简单的 MD5 实现（用于 Gravatar URL）
- */
-function md5(string) {
-  // 这里使用一个简化版本，实际生产中可以用 crypto
-  // Cloudflare Workers 支持 crypto.subtle
-  // 但为了简单，这里返回一个占位符，你可以替换为真实实现
-  return hashCode(string);
-}
-
-function hashCode(str) {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash;
-  }
-  return Math.abs(hash).toString(16).padStart(32, '0');
 }

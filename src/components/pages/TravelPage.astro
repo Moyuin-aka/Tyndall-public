@@ -1,0 +1,45 @@
+---
+import { getCollection } from "astro:content";
+import type { ImageMetadata } from "astro";
+import Layout from "@layouts/Layout.astro";
+import TravelRoll from "@components/TravelRoll.astro";
+import { useTranslations } from "@utils/ui";
+import { buildTravelEntries, buildTravelEntriesFromR2 } from "@utils/travel-gallery";
+import { SITE } from "@data/site";
+
+const t = useTranslations(Astro.currentLocale);
+const rawEntries = await getCollection("travel");
+
+// Auto-detect: if travel/*/img/*.webp files exist locally, use Astro's image
+// pipeline (sharp → responsive srcset). Otherwise, load from the configured
+// public image base (defaults to `/examples` demo artwork).
+const allPhotoModules = import.meta.glob<{ default: ImageMetadata }>(
+  "../../content/travel/*/img/*.webp",
+  { eager: true },
+);
+const useR2 = Object.keys(allPhotoModules).length === 0;
+const entries = useR2
+  ? buildTravelEntriesFromR2(rawEntries, SITE.endpoints.travelImageBase)
+  : buildTravelEntries(rawEntries, allPhotoModules);
+---
+
+<Layout title={t("travel_page_title")} desc={t("travel_desc")}>
+  <main class="travel-page">
+    <TravelRoll entries={entries} title={t("travel_desc")} kicker="TRAVEL" />
+  </main>
+</Layout>
+
+<style is:global>
+  main.travel-page {
+    height: 100vh;
+    height: 100dvh;
+    margin: 0;
+    padding: calc(var(--header-height, 3rem) + 1rem) 0 0;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  main.travel-page ~ footer {
+    display: none;
+  }
+</style>

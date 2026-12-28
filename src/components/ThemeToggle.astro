@@ -1,14 +1,23 @@
 ---
-const { title } = Astro.props;
+import { useTranslations } from "@utils/ui";
+
+interface Props {
+    title?: string;
+    inHeader?: boolean;
+}
+
+const t = useTranslations(Astro.currentLocale);
+const title = Astro.props.title?.trim() || t("theme_toggle_title");
 ---
 
 <button
     class="theme-toggle"
     id="themeToggleBtn"
+    type="button"
     title={title}
     aria-label={title}
 >
-    <span class="icon-sun">
+    <span class="icon-sun" aria-hidden="true">
         <svg
             width="20"
             height="20"
@@ -21,7 +30,7 @@ const { title } = Astro.props;
             ></path></svg
         >
     </span>
-    <span class="icon-moon">
+    <span class="icon-moon" aria-hidden="true">
         <svg
             width="20"
             height="20"
@@ -70,15 +79,26 @@ const { title } = Astro.props;
         function setTheme(mode: string, isUserSelectedLight = false) {
             const html = document.documentElement;
             const isDark = mode === "dark";
+            const colorScheme = isDark ? "dark" : "only light";
 
             html.classList.toggle("dark", isDark);
             html.classList.toggle("light-forced", !isDark && isUserSelectedLight);
             html.setAttribute("data-theme", isDark ? "dark" : "light");
-            html.style.colorScheme = isDark ? "dark" : "light";
+            if (isDark) {
+                html.style.colorScheme = "dark";
+            } else {
+                html.style.colorScheme = "light";
+                html.style.colorScheme = "only light";
+            }
+
+            const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+            if (colorSchemeMeta) {
+                colorSchemeMeta.setAttribute("content", colorScheme);
+            }
 
             const themeMeta = document.querySelector('meta[name="theme-color"]');
             if (themeMeta) {
-                themeMeta.setAttribute("content", isDark ? "#070615" : "#ffffff");
+                themeMeta.setAttribute("content", isDark ? "#070615" : "#faf9fd");
             }
         }
 
@@ -87,7 +107,11 @@ const { title } = Astro.props;
             const isDark = document.documentElement.classList.contains("dark");
             const newMode = isDark ? "light" : "dark";
             setTheme(newMode, newMode === "light");
-            localStorage.setItem("theme-mode", newMode);
+            try {
+                localStorage.setItem("theme-mode", newMode);
+            } catch {
+                // The selected theme still applies when browser storage is unavailable.
+            }
         };
 
         if (btn.dataset.themeClickBound !== "true") {

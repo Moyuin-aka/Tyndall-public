@@ -1,5 +1,6 @@
 ---
 import { ICONS } from "@/utils/icons";
+import { SITE } from "@data/site";
 interface UserInfoProps {
   t: any;
   biasDesktop?: string;
@@ -17,13 +18,11 @@ if (xbiasDesktop) styleVars.push(`--manifesto-xbias-desktop:${xbiasDesktop}`);
 if (xbiasMobile) styleVars.push(`--manifesto-xbias-mobile:${xbiasMobile}`);
 const centerStyle = styleVars.length ? styleVars.join(";") : undefined;
 
-// 社交链接配置
-const socialLinks = [
-  { name: "GitHub", icon: ICONS.github, url: "https://github.com/example" },
-  { name: "Twitter", icon: ICONS.twitter, url: "https://example.com/social" },
-  { name: "Telegram", icon: ICONS.telegram, url: "https://example.com/contact" },
-  { name: "Email", icon: ICONS.mail, url: "mailto:me@example.com" },
-];
+const socialLinks = SITE.socialLinks.map((link) => ({
+  name: link.name,
+  icon: ICONS[link.iconKey],
+  url: link.url,
+}));
 ---
 
 <div class="home-ambient-shell">
@@ -37,7 +36,7 @@ const socialLinks = [
         <!-- 社交信息区:现代化水平排列 -->
         <div class="social-section">
           <div class="social-info-horizontal">
-            <span class="author-name">Your Name</span>
+            <span class="author-name">{SITE.author}</span>
             <span class="separator" aria-hidden="true">·</span>
             <div class="social-icons">
               {
@@ -68,18 +67,14 @@ const socialLinks = [
   </section>
 </div>
 <script>
-  function mountManifesto() {
-    // 首屏宣言入场：挂载后触发 .is-mounted
-    requestAnimationFrame(() => {
-      document.querySelector(".manifesto-section")?.classList.add("is-mounted");
-    });
-  }
+  let floatingHeaderIO: IntersectionObserver | null = null;
 
-  mountManifesto();
-  document.addEventListener("astro:page-load", mountManifesto);
-</script>
-<script>
   function initFloatingHeader() {
+    if (floatingHeaderIO) {
+      floatingHeaderIO.disconnect();
+      floatingHeaderIO = null;
+    }
+
     // 检查是否应该启用浮动效果（比如只在首页启用）
     const shouldFloat =
       window.location.pathname === "/" ||
@@ -106,18 +101,21 @@ const socialLinks = [
       header.classList.toggle("header-active", !!on);
     };
 
+    // 回退：若浏览器不支持 IO，直接激活
+    if (!("IntersectionObserver" in window)) {
+      activate(true);
+      return;
+    }
+
     // 当首屏可见比例小于 0.6 时，激活 Header
-    const io = new IntersectionObserver(
+    floatingHeaderIO = new IntersectionObserver(
       ([entry]) => {
-        activate(entry && entry.intersectionRatio < 0.6);
+        activate(Boolean(entry && entry.intersectionRatio < 0.6));
       },
       { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] },
     );
 
-    io.observe(hero);
-
-    // 回退：若浏览器不支持 IO，直接激活
-    if (!("IntersectionObserver" in window)) activate(true);
+    floatingHeaderIO.observe(hero);
   }
 
   // 首次加载时执行
@@ -128,11 +126,6 @@ const socialLinks = [
 </script>
 
 <style>
-  /* —— Global guards —— */
-  :global(html, body) {
-    height: 100%;
-  }
-
   .home-ambient-shell {
     position: relative;
     isolation: isolate;
@@ -262,11 +255,8 @@ const socialLinks = [
     /* 使用 inline-block 确保宽度由内容决定，同时支持居中 */
     display: inline-block;
 
-    opacity: 0;
-    transform: translateY(22px);
-    filter: blur(5px);
-    clip-path: inset(10% 0 12% 0 round 0);
-    will-change: transform, filter, opacity, clip-path;
+    /* Render the LCP text immediately, including when JavaScript is delayed. */
+    opacity: 1;
     text-wrap: balance;
     hanging-punctuation: allow-end;
   }
@@ -277,25 +267,30 @@ const socialLinks = [
     }
   }
 
-  /* 中文版每行缩进优化仅保留桌面端，避免移动端 UA 再次偏移 */
-  @media (min-width: 769px) {
-    :global(html[lang^="zh"]) .manifesto,
-    :global(html[lang*="zh"]) .manifesto {
-      padding-left: 0.5em;
+  /*
+   * 中文宣言的光学居中：行末全角逗号、句号带有右侧留白，
+   * 即使文本框已居中，字形整体仍会显得偏左；0.5em 左内边距用于视觉补偿。
+   * 此规则必须同时覆盖手机和桌面，仅作用于中文宣言。
+   * 历史回归：5f0f24e 将它限制在 min-width: 769px 后，手机上的补偿丢失。
+   * 调整响应式样式时请保留此规则，并复查手机端中文换行后的视觉中心。
+   */
+  :global(html[lang^="zh"]) .manifesto,
+  :global(html[lang*="zh"]) .manifesto {
+    padding-left: 0.5em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .manifesto {
+      animation: manifesto-reveal 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
     }
   }
 
-  /* 挂载后触发 reveal，不再使用漂浮动画 */
-  .is-mounted .manifesto {
-    animation: manifesto-reveal 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
   @keyframes manifesto-reveal {
+    from {
+      transform: translateY(8px);
+    }
     to {
-      opacity: 1;
       transform: translateY(0);
-      filter: blur(0);
-      clip-path: inset(0 0 0 0);
     }
   }
   @keyframes manifesto-float {
@@ -361,15 +356,20 @@ const socialLinks = [
     align-items: center;
     justify-content: center;
     margin-top: clamp(2.5rem, 5vh, 4rem);
-    opacity: 0;
-    transform: translateY(12px);
+    opacity: 1;
   }
 
-  .is-mounted .social-section {
-    animation: social-fade-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 650ms forwards;
+  @media (prefers-reduced-motion: no-preference) {
+    .social-section {
+      animation: social-fade-in 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
   }
 
   @keyframes social-fade-in {
+    from {
+      opacity: 0.4;
+      transform: translateY(6px);
+    }
     to {
       opacity: 1;
       transform: translateY(0);
@@ -547,7 +547,7 @@ const socialLinks = [
 
   @media (prefers-reduced-motion: reduce) {
     .manifesto,
-    .is-mounted .manifesto {
+    .social-section {
       animation: none;
       opacity: 1;
       transform: none;

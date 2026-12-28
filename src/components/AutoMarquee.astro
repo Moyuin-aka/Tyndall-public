@@ -36,22 +36,25 @@ const displayItems = items && items.length ? items : favorites;
             <a
               class={`tile ${i >= displayItems.length ? "duplicate" : ""}`}
               href={it.href || "#"}
-              aria-label={it.name}
+              aria-label={[it.name, it.subtitle].filter(Boolean).join(" ")}
               tabindex="0"
               data-idx={i}
               data-embed-url={toAppleMusicEmbedUrl(it.href) || undefined}
               data-embed-title={it.name}
             >
-              <div class="cover">
-                <Image
-                  src={it.image}
-                  alt={it.alt || it.name}
-                  width={300}
-                  height={300}
-                  loading="lazy"
-                  decoding="async"
-                  fetchpriority="low"
-                />
+              <div class="sleeve-stage">
+                <span class="vinyl-disc" aria-hidden="true"></span>
+                <div class="cover">
+                  <Image
+                    src={it.image}
+                    alt={it.alt || it.name}
+                    width={300}
+                    height={300}
+                    loading="lazy"
+                    decoding="async"
+                    fetchpriority="low"
+                  />
+                </div>
               </div>
               <div class="label">
                 <span class="name">{it.name}</span>
@@ -74,22 +77,25 @@ const displayItems = items && items.length ? items : favorites;
               <a
                 class={`tile ${i >= displayItems.length ? "duplicate" : ""}`}
                 href={it.href || "#"}
-                aria-label={it.name}
+                aria-label={[it.name, it.subtitle].filter(Boolean).join(" ")}
                 tabindex="0"
                 data-idx={i}
                 data-embed-url={toAppleMusicEmbedUrl(it.href) || undefined}
                 data-embed-title={it.name}
               >
-                <div class="cover">
-                  <Image
-                    src={it.image}
-                    alt={it.alt || it.name}
-                    width={300}
-                    height={300}
-                    loading="lazy"
-                    decoding="async"
-                    fetchpriority="low"
-                  />
+                <div class="sleeve-stage">
+                  <span class="vinyl-disc" aria-hidden="true"></span>
+                  <div class="cover">
+                    <Image
+                      src={it.image}
+                      alt={it.alt || it.name}
+                      width={300}
+                      height={300}
+                      loading="lazy"
+                      decoding="async"
+                      fetchpriority="low"
+                    />
+                  </div>
                 </div>
                 <div class="label">
                   <span class="name">{it.name}</span>
@@ -110,10 +116,30 @@ const displayItems = items && items.length ? items : favorites;
   // Cleanup for the currently-open player's loading overlay (message
   // listener + fallback timer), so closing mid-load doesn't leak them.
   let amReveal: (() => void) | null = null;
+  let amKeydownBound = false;
+  let amModalOpen = false;
+  const marqueeCleanups: Array<() => void> = [];
 
-  // Runs on every Astro page-load (View Transitions friendly).
-  // Iterates ALL .marquee instances on the page — replaces the
-  // old is:inline / currentScript pattern.
+  function dispatchModalState(open: boolean) {
+    amModalOpen = open;
+    window.dispatchEvent(new CustomEvent("am-modal-state", { detail: { open } }));
+  }
+
+  function closeModal() {
+    const modal = document.getElementById("am-player-modal");
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    modal.classList.remove("is-open");
+    // Tear down the loading overlay's listener/timer if still pending.
+    amReveal?.();
+    amReveal = null;
+    // Removing the iframe stops playback immediately.
+    const frame = modal.querySelector(".am-modal__frame");
+    if (frame) frame.innerHTML = "";
+    document.documentElement.style.removeProperty("overflow");
+    dispatchModalState(false);
+  }
+
   // ── Click-to-play Apple Music modal ──────────────────────────────
   // A single shared player overlay (lazily created, lives on <body> so
   // it survives outside any marquee's scoped DOM). Clicking an album
@@ -128,31 +154,25 @@ const displayItems = items && items.length ? items : favorites;
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
     modal.hidden = true;
+    const closeLabel = document.documentElement.lang === "en" ? "Close" : "关闭";
     modal.innerHTML = `
       <div class="am-modal__backdrop" data-am-close></div>
       <div class="am-modal__card" role="document">
-        <button class="am-modal__close" type="button" aria-label="关闭" data-am-close>&times;</button>
+        <button class="am-modal__close" type="button" aria-label="${closeLabel}" data-am-close>&times;</button>
         <div class="am-modal__frame"></div>
       </div>`;
     document.body.appendChild(modal);
 
-    const close = () => {
-      modal.hidden = true;
-      modal.classList.remove("is-open");
-      // Tear down the loading overlay's listener/timer if still pending.
-      amReveal?.();
-      amReveal = null;
-      // Removing the iframe stops playback immediately.
-      const frame = modal.querySelector(".am-modal__frame");
-      if (frame) frame.innerHTML = "";
-      document.documentElement.style.removeProperty("overflow");
-    };
     modal.addEventListener("click", (e) => {
-      if ((e.target as HTMLElement).closest("[data-am-close]")) close();
+      if ((e.target as HTMLElement).closest("[data-am-close]")) closeModal();
     });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !modal!.hidden) close();
-    });
+
+    if (!amKeydownBound) {
+      amKeydownBound = true;
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && amModalOpen) closeModal();
+      });
+    }
     return modal;
   }
 
@@ -206,6 +226,7 @@ const displayItems = items && items.length ? items : favorites;
     frame.appendChild(iframe);
     frame.appendChild(loading);
     modal.hidden = false;
+    dispatchModalState(true);
     // Next frame so the transition runs.
     requestAnimationFrame(() => {
       modal.classList.add("is-open");
@@ -215,30 +236,36 @@ const displayItems = items && items.length ? items : favorites;
     document.documentElement.style.overflow = "hidden";
   }
 
-  document.addEventListener("astro:page-load", () => {
+  function cleanupMarquees() {
+    while (marqueeCleanups.length > 0) {
+      marqueeCleanups.pop()?.();
+    }
+    closeModal();
+  }
+
+  document.addEventListener("astro:before-swap", cleanupMarquees);
+
+  function initMarquees() {
+    cleanupMarquees();
+
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     );
     const finePointer = window.matchMedia("(pointer: fine)");
+    const mobileQuery = window.matchMedia("(max-width: 768px)");
 
     document.querySelectorAll(".marquee").forEach((rootEl) => {
       const root = rootEl as HTMLElement;
-      const rowEls = root.querySelectorAll(".row");
-      const pause = () => rowEls.forEach((r) => r.classList.add("paused"));
-      const resume = () =>
-        rowEls.forEach((r) => r.classList.remove("paused"));
-
-      // Only pause on keyboard-focus or touch — NOT on mouse hover,
-      // so the marquee keeps scrolling while you tilt individual tiles.
-      root.addEventListener("focusin", pause);
-      root.addEventListener("focusout", resume);
+      const rowsBox = root.querySelector<HTMLElement>(".rows");
+      const rowEls = Array.from(root.querySelectorAll<HTMLElement>(".row"));
+      const ac = new AbortController();
+      const { signal } = ac;
 
       // Intercept clicks on embeddable tiles → open in-page player.
-      // Guard so View Transitions re-runs don't double-bind.
-      if (root.dataset.embedBound !== "true") {
-        root.dataset.embedBound = "true";
-        root.addEventListener("click", (e) => {
-          const tile = (e.target as HTMLElement).closest(
+      root.addEventListener(
+        "click",
+        (e) => {
+          const tile = (e.target as HTMLElement | null)?.closest(
             ".tile",
           ) as HTMLAnchorElement | null;
           if (!tile) return;
@@ -249,23 +276,275 @@ const displayItems = items && items.length ? items : favorites;
           if (me.metaKey || me.ctrlKey || me.shiftKey || me.button !== 0) return;
           e.preventDefault();
           openPlayer(url, tile.dataset.embedTitle || "");
-        });
-      }
+        },
+        { signal },
+      );
 
-      // Mobile: pause on touch
+      // Deterministic rAF marquee engine (replaces fragile CSS playbackRate + .paused toggle
+      // that caused Safari/Chrome to snap back to frame 0 and miss the first click).
+      type RowState = {
+        row: HTMLElement;
+        track: HTMLElement;
+        dir: 1 | -1; // 1 = moves left (data-dir="right"), -1 = moves right (data-dir="left")
+        loopSpan: number;
+        speedMs: number;
+        offset: number;
+      };
+
+      const states: RowState[] = rowEls
+        .map((row) => {
+          const track = row.querySelector<HTMLElement>(".track");
+          if (!track) return null;
+          return {
+            row,
+            track,
+            dir: (row.dataset.dir === "left" ? -1 : 1) as 1 | -1,
+            loopSpan: 0,
+            speedMs: 62000,
+            offset: 0,
+          };
+        })
+        .filter((s): s is RowState => Boolean(s));
+
+      let isHovered = false;
+      let isKeyboardFocused = false;
+      let isTouchPaused = false;
+      let isVisible = true;
+      let currentRate = 1;
+      let rafId = 0;
+      let lastTs = 0;
       let touchTimer = 0;
+      let mobileScrollRaf = 0;
+
+      const syncMobileCenter = () => {
+        mobileScrollRaf = 0;
+        const primaryRow = rowEls[0];
+        if (!primaryRow) return;
+        const tiles = Array.from(primaryRow.querySelectorAll<HTMLElement>(".tile:not(.duplicate)"));
+        if (tiles.length === 0) return;
+
+        if (!mobileQuery.matches) {
+          tiles.forEach((t) => t.classList.remove("is-center"));
+          return;
+        }
+
+        const rowRect = primaryRow.getBoundingClientRect();
+        const centerX = rowRect.left + rowRect.width * 0.5;
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < tiles.length; i++) {
+          const r = tiles[i].getBoundingClientRect();
+          const dist = Math.abs(r.left + r.width * 0.5 - centerX);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+          }
+        }
+
+        for (let i = 0; i < tiles.length; i++) {
+          tiles[i].classList.toggle("is-center", i === bestIdx);
+        }
+      };
+
+      const onMobileScroll = () => {
+        if (!mobileQuery.matches || mobileScrollRaf) return;
+        mobileScrollRaf = requestAnimationFrame(syncMobileCenter);
+      };
+
+      rowEls.forEach((r) => r.addEventListener("scroll", onMobileScroll, { passive: true, signal }));
+
+      const isAnimatedMode = () => !mobileQuery.matches && !prefersReducedMotion.matches;
+
+      const measure = () => {
+        const active = isAnimatedMode();
+        for (const st of states) {
+          if (!active) {
+            st.row.classList.remove("is-js-driven");
+            st.track.style.transform = "";
+            continue;
+          }
+          st.row.classList.add("is-js-driven");
+          const firstOrig = st.track.querySelector<HTMLElement>(".tile");
+          const firstDup = st.track.querySelector<HTMLElement>(".tile.duplicate");
+          const span =
+            firstOrig && firstDup && firstDup.offsetLeft > firstOrig.offsetLeft
+              ? firstDup.offsetLeft - firstOrig.offsetLeft
+              : st.track.scrollWidth / 2;
+          if (span > 0) {
+            st.loopSpan = span;
+            st.offset = ((st.offset % span) + span) % span;
+          }
+          const rawSpeed = getComputedStyle(st.row).getPropertyValue("--speed").trim();
+          const parsed = parseFloat(rawSpeed);
+          if (Number.isFinite(parsed) && parsed > 0) {
+            st.speedMs = rawSpeed.endsWith("ms") ? parsed : rawSpeed.endsWith("s") ? parsed * 1000 : parsed;
+          }
+          st.track.style.transform = `translate3d(${(-st.offset).toFixed(2)}px, 0, 0)`;
+        }
+      };
+
+      const getTargetRate = () =>
+        isHovered || isKeyboardFocused || isTouchPaused || amModalOpen ? 0 : 1;
+
+      const step = (ts: number) => {
+        rafId = 0;
+        if (!root.isConnected || !isVisible || !isAnimatedMode()) {
+          lastTs = 0;
+          return;
+        }
+        const dt = lastTs ? Math.min(0.05, Math.max(0, (ts - lastTs) / 1000)) : 0.016;
+        lastTs = ts;
+
+        const targetRate = getTargetRate();
+        const blend = targetRate === 0 ? 1 - Math.exp(-dt * 14) : 1 - Math.exp(-dt * 6.5);
+        currentRate += (targetRate - currentRate) * blend;
+        if (Math.abs(targetRate - currentRate) < 0.004) currentRate = targetRate;
+
+        if (currentRate > 0.001) {
+          for (const st of states) {
+            if (st.loopSpan <= 0) continue;
+            const pxPerSec = st.loopSpan / (st.speedMs / 1000);
+            st.offset =
+              (((st.offset + st.dir * pxPerSec * currentRate * dt) % st.loopSpan) +
+                st.loopSpan) %
+              st.loopSpan;
+            st.track.style.transform = `translate3d(${(-st.offset).toFixed(2)}px, 0, 0)`;
+          }
+        }
+
+        if (targetRate > 0 || currentRate > 0.004) {
+          rafId = requestAnimationFrame(step);
+        } else {
+          lastTs = 0;
+        }
+      };
+
+      const ensureTicking = () => {
+        if (!rafId && isVisible && isAnimatedMode()) {
+          lastTs = 0;
+          rafId = requestAnimationFrame(step);
+        }
+      };
+
+      // Hover turntable-brake deceleration (mouse/pen only)
+      root.addEventListener(
+        "pointerover",
+        (e: PointerEvent) => {
+          if (e.pointerType === "touch") return;
+          const tile = (e.target as HTMLElement | null)?.closest(".tile");
+          if (!tile) return;
+          isHovered = true;
+          rowsBox?.classList.add("has-gaze");
+          ensureTicking();
+        },
+        { signal },
+      );
+
+      root.addEventListener(
+        "pointerout",
+        (e: PointerEvent) => {
+          if (e.pointerType === "touch") return;
+          const related = e.relatedTarget as HTMLElement | null;
+          if (related && related.closest(".tile") && root.contains(related)) return;
+          isHovered = false;
+          rowsBox?.classList.remove("has-gaze");
+          ensureTicking();
+        },
+        { signal },
+      );
+
+      // Instant hold on press so a moving tile NEVER shifts between pointerdown and click!
       root.addEventListener(
         "pointerdown",
         (e: PointerEvent) => {
-          if (e.pointerType === "mouse") return;
-          pause();
-          if (touchTimer) clearTimeout(touchTimer);
-          touchTimer = setTimeout(resume, 2200) as unknown as number;
+          const tile = (e.target as HTMLElement | null)?.closest(".tile");
+          if (!tile) return;
+          currentRate = 0;
+          if (e.pointerType !== "mouse") {
+            isTouchPaused = true;
+            if (touchTimer) clearTimeout(touchTimer);
+            touchTimer = window.setTimeout(() => {
+              isTouchPaused = false;
+              ensureTicking();
+            }, 2200);
+          }
         },
-        { passive: true },
+        { passive: true, signal },
       );
 
-      // 3D tilt with createAnimatable — smooth interpolated spring
+      // Pause on keyboard Tab navigation only (never let mouse-click focus freeze the strip!)
+      root.addEventListener(
+        "focusin",
+        (e) => {
+          const target = e.target as HTMLElement | null;
+          if (target && target.matches(":focus-visible")) {
+            isKeyboardFocused = true;
+            ensureTicking();
+          }
+        },
+        { signal },
+      );
+
+      root.addEventListener(
+        "focusout",
+        () => {
+          isKeyboardFocused = false;
+          ensureTicking();
+        },
+        { signal },
+      );
+
+      // Resume cleanly when the Apple Music player modal closes
+      window.addEventListener(
+        "am-modal-state",
+        (e) => {
+          const open = Boolean((e as CustomEvent<{ open: boolean }>).detail?.open);
+          if (!open) {
+            isHovered = Boolean(root.querySelector(".tile:hover"));
+            if (!isHovered) rowsBox?.classList.remove("has-gaze");
+          }
+          ensureTicking();
+        },
+        { signal },
+      );
+
+      const onMediaChange = () => {
+        measure();
+        syncMobileCenter();
+        ensureTicking();
+      };
+      mobileQuery.addEventListener("change", onMediaChange, { signal });
+      prefersReducedMotion.addEventListener("change", onMediaChange, { signal });
+
+      const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
+        measure();
+        syncMobileCenter();
+      }) : null;
+      if (ro) {
+        ro.observe(root);
+        states.forEach((st) => ro.observe(st.track));
+      }
+
+      const io =
+        typeof IntersectionObserver !== "undefined"
+          ? new IntersectionObserver(
+              ([entry]) => {
+                isVisible = Boolean(entry?.isIntersecting);
+                if (isVisible) {
+                  syncMobileCenter();
+                  ensureTicking();
+                }
+              },
+              { rootMargin: "120px" },
+            )
+          : null;
+      io?.observe(root);
+
+      measure();
+      syncMobileCenter();
+      ensureTicking();
+
+      // 3D tilt with createAnimatable — smooth interpolated spring (v1 mode only)
       if (!prefersReducedMotion.matches && finePointer.matches) {
         root.querySelectorAll(".tile").forEach((tile) => {
           const el = tile as HTMLElement;
@@ -281,23 +560,41 @@ const displayItems = items && items.length ? items : favorites;
           el.addEventListener(
             "pointermove",
             (e: PointerEvent) => {
+              if (document.documentElement.getAttribute("data-tyndall-mode") === "2.0") return;
               const r = el.getBoundingClientRect();
               const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
               const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
               tilt.rotateX(-dy * 9);
               tilt.rotateY(dx * 12);
             },
-            { passive: true },
+            { passive: true, signal },
           );
 
-          el.addEventListener("pointerleave", () => {
-            tilt.rotateX(0);
-            tilt.rotateY(0);
-          });
+          el.addEventListener(
+            "pointerleave",
+            () => {
+              if (document.documentElement.getAttribute("data-tyndall-mode") === "2.0") return;
+              tilt.rotateX(0);
+              tilt.rotateY(0);
+            },
+            { signal },
+          );
         });
       }
+
+      marqueeCleanups.push(() => {
+        ac.abort();
+        ro?.disconnect();
+        io?.disconnect();
+        if (rafId) cancelAnimationFrame(rafId);
+        if (mobileScrollRaf) cancelAnimationFrame(mobileScrollRaf);
+        if (touchTimer) clearTimeout(touchTimer);
+      });
     });
-  });
+  }
+
+  document.addEventListener("astro:page-load", initMarquees);
+  if (document.readyState !== "loading") initMarquees();
 </script>
 
 <style>
@@ -308,7 +605,7 @@ const displayItems = items && items.length ? items : favorites;
     max-width: var(--marquee-max);
     margin: 0 auto;
     padding: 0 1rem;
-    overflow-x: hidden;
+    overflow-x: clip;
     contain: paint;
     box-sizing: border-box;
   }
@@ -326,7 +623,7 @@ const displayItems = items && items.length ? items : favorites;
 
   .rows {
     position: relative;
-    overflow: hidden;
+    overflow: clip;
     border-radius: 16px;
     isolation: isolate;
     contain: layout paint;
@@ -336,7 +633,7 @@ const displayItems = items && items.length ? items : favorites;
     perspective: 900px;
   }
   .row {
-    overflow: hidden;
+    overflow: clip;
     mask-image: linear-gradient(
       90deg,
       transparent 0,
@@ -357,12 +654,15 @@ const displayItems = items && items.length ? items : favorites;
     justify-content: flex-start;
   }
 
-  /* Animation */
+  /* Animation (pure CSS fallback; disabled when rAF engine takes ownership) */
   .row[data-dir="right"] .track {
     animation: marquee-right var(--speed) linear infinite;
   }
   .row[data-dir="left"] .track {
     animation: marquee-left var(--speed) linear infinite;
+  }
+  .row.is-js-driven .track {
+    animation: none !important;
   }
   .row.paused .track {
     animation-play-state: paused;
@@ -402,6 +702,14 @@ const displayItems = items && items.length ? items : favorites;
   }
   .tile:focus-visible {
     filter: drop-shadow(0 10px 26px rgba(61, 123, 246, 0.42));
+  }
+
+  .sleeve-stage {
+    position: relative;
+  }
+
+  .vinyl-disc {
+    display: none;
   }
 
   .cover {
@@ -503,14 +811,27 @@ const displayItems = items && items.length ? items : favorites;
   }
 
   @media (max-width: 768px) {
-    /* On mobile, display as a responsive grid */
+    /* On mobile, display as a tactile horizontal snap vinyl rail */
     .duplicate {
       display: none;
     }
     .row {
-      mask-image: none;
       width: 100%;
-      overflow: hidden;
+      overflow-x: auto;
+      overflow-y: visible;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      mask-image: linear-gradient(
+        90deg,
+        transparent 0,
+        black 8%,
+        black 92%,
+        transparent 100%
+      );
+    }
+    .row::-webkit-scrollbar {
+      display: none;
     }
     .row[data-dir] .track {
       animation: none;
@@ -519,22 +840,23 @@ const displayItems = items && items.length ? items : favorites;
       margin-top: 0.75rem;
     }
     .track {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-      gap: 0.6rem;
-      padding: 0.35rem 0;
-      width: 100%;
-      max-width: 100%;
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 1.75rem;
+      padding: 0.65rem calc(50% - 94px) 0.9rem;
+      width: max-content;
       box-sizing: border-box;
-      overflow: hidden;
+      overflow: visible;
     }
     .tile {
-      width: 100%;
-      max-width: none;
+      width: 188px;
+      flex: 0 0 auto;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
       filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.08));
     }
     .label {
-      margin-top: 0.32rem;
+      margin-top: 0.5rem;
     }
     .name {
       display: block;
@@ -544,7 +866,7 @@ const displayItems = items && items.length ? items : favorites;
       font-size: 0.9rem;
     }
     .sub {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
     }
     .fade {
       display: none;

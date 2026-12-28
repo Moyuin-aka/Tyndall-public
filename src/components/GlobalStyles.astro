@@ -133,7 +133,13 @@
         }
     }
 
+    html:not(.dark) {
+        color-scheme: light;
+        color-scheme: only light;
+    }
+
     html.dark {
+        color-scheme: dark;
         --bg: #070615;
         --text: #f7f7fc;
         --grey: #a6a6c1;
@@ -217,7 +223,12 @@
     /* ── Inline HTML component design tokens (light) ── */
     :root {
         --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', ui-monospace, monospace;
-        --border-radius-lg: 10px;
+        /* Tyndall 2.0 Corner Radius Hierarchy */
+        --radius-control: 10px;
+        --radius-pill: 9999px;
+        --radius-media: 2px;
+
+        --border-radius-lg: var(--radius-control);
         --border-radius-md: 6px;
 
         --color-background-primary:   #ffffff;

@@ -1,16 +1,20 @@
 ---
 import RecentlyRead from "./RecentlyRead.astro";
 import NowStatus from "./NowStatus.astro";
+import StringDivider from "./StringDivider.astro";
 import "@styles/personality-tags-flow.css";
 import { equipmentItems } from "@data/equipment";
+import { BRAND_LOGOS, computeOpticalWatermarkSize, type BrandKey } from "@data/brandLogos";
 import { techStackItems } from "@data/tech-stack";
+import { hobbyContent, profileLabels, traitReferenceLinks } from "@data/profile";
+import { SITE } from "@data/site";
 
-import { profileLabels, hobbyContent } from "@data/profile";
-
-const locale = Astro.currentLocale || "zh";
-const labels = profileLabels;
-
-const t = labels[locale as keyof typeof labels] || labels.zh;
+const locale = Astro.currentLocale === "en" ? "en" : "zh";
+const t = profileLabels[locale];
+const cvUrl = locale === "en" ? SITE.cv.enUrl : SITE.cv.zhUrl;
+const cvTitle = locale === "en" ? SITE.cv.enTitle : SITE.cv.zhTitle;
+const cvHost = SITE.cv.host;
+const hasCv = Boolean(cvUrl);
 
 const hobbyIcons = {
   feather: "/svg/misc/feather.svg",
@@ -19,73 +23,75 @@ const hobbyIcons = {
   paw: "/svg/misc/paw.svg",
 };
 
-const hobby = hobbyContent[locale as keyof typeof hobbyContent] || hobbyContent.zh;
+const hobby = hobbyContent[locale];
+const brandCatalog = Object.fromEntries(
+  (Object.keys(BRAND_LOGOS) as BrandKey[]).map((key) => {
+    const logo = BRAND_LOGOS[key];
+    const wm = computeOpticalWatermarkSize(logo, 16000, {
+      minW: 110,
+      maxW: 250,
+      minH: 44,
+      maxH: 145,
+    });
+    const pop = computeOpticalWatermarkSize(logo, 480, {
+      minW: 16,
+      maxW: 54,
+      minH: 10,
+      maxH: 20,
+    });
+    return [
+      key,
+      {
+        viewBox: logo.viewBox,
+        path: logo.path,
+        fillRule: logo.fillRule || "nonzero",
+        wmWidth: wm.width,
+        wmHeight: wm.height,
+        popWidth: pop.width,
+        popHeight: pop.height,
+        opacityDark: logo.opacityDark,
+        opacityLight: logo.opacityLight,
+      },
+    ];
+  }),
+) as Record<
+  BrandKey,
+  {
+    viewBox: string;
+    path: string;
+    fillRule: "evenodd" | "nonzero";
+    wmWidth: number;
+    wmHeight: number;
+    popWidth: number;
+    popHeight: number;
+    opacityDark: number;
+    opacityLight: number;
+  }
+>;
+const gearPayload = equipmentItems.map((item) => ({
+  series: item.series[locale as keyof typeof item.series] || item.series.zh,
+  model: item.model[locale as keyof typeof item.model] || item.model.zh,
+  brand: item.brand,
+  code: item.code,
+  tag: item.tag,
+  note: item.note[locale as keyof typeof item.note] || item.note.zh,
+}));
+const firstGear = gearPayload[0];
+const firstBrand = brandCatalog[firstGear.brand];
+const FOCUS_SUB_GAP = 16;
+const FOCUS_SUBS_PER_STEP = 5;
+const FOCUS_LEAD_SUBS = 10;
+const FOCUS_TAIL_SUBS = 10;
+const focusTotalSlots =
+  FOCUS_LEAD_SUBS + (gearPayload.length - 1) * FOCUS_SUBS_PER_STEP + FOCUS_TAIL_SUBS;
+const focusSubSlots: number[] = [];
+for (let slot = 0; slot <= focusTotalSlots; slot++) {
+  const rel = slot - FOCUS_LEAD_SUBS;
+  const isMajor = rel >= 0 && rel <= (gearPayload.length - 1) * FOCUS_SUBS_PER_STEP && rel % FOCUS_SUBS_PER_STEP === 0;
+  if (!isMajor) focusSubSlots.push(slot);
+}
 
-const cardLinks = {
-  zh: {
-    istp: "https://zh.wikipedia.org/wiki/ISTP",
-    networking: "https://zh.wikipedia.org/wiki/计算机网络",
-    infosec: "https://zh.wikipedia.org/wiki/信息安全",
-    hfa: "https://zh.wikipedia.org/wiki/人际关系",
-  },
-  en: {
-    istp: "https://en.wikipedia.org/wiki/ISTP",
-    networking: "https://en.wikipedia.org/wiki/Computer_network_engineering",
-    infosec: "https://en.wikipedia.org/wiki/Information_security",
-    hfa: "https://en.wikipedia.org/wiki/Interpersonal_relationship",
-  },
-};
-
-const links = cardLinks[locale as keyof typeof cardLinks] || cardLinks.zh;
-
-const sitePages = {
-  zh: {
-    istp: {
-      title: "ISTP - 维基百科，自由的百科全书",
-      host: "zh.wikipedia.org",
-      url: links.istp,
-    },
-    networking: {
-      title: "计算机网络 - 维基百科，自由的百科全书",
-      host: "zh.wikipedia.org",
-      url: links.networking,
-    },
-    infosec: {
-      title: "信息安全 - 维基百科，自由的百科全书",
-      host: "zh.wikipedia.org",
-      url: links.infosec,
-    },
-    hfa: {
-      title: "人际关系 - 维基百科，自由的百科全书",
-      host: "zh.wikipedia.org",
-      url: links.hfa,
-    },
-  },
-  en: {
-    istp: {
-      title: "ISTP - Wikipedia",
-      host: "en.wikipedia.org",
-      url: links.istp,
-    },
-    networking: {
-      title: "Computer network engineering - Wikipedia",
-      host: "en.wikipedia.org",
-      url: links.networking,
-    },
-    infosec: {
-      title: "Information security - Wikipedia",
-      host: "en.wikipedia.org",
-      url: links.infosec,
-    },
-    hfa: {
-      title: "Interpersonal relationship - Wikipedia",
-      host: "en.wikipedia.org",
-      url: links.hfa,
-    },
-  },
-};
-
-const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
+const socialSite = traitReferenceLinks[locale].social;
 ---
 
 <div class="personality-flow-container">
@@ -97,6 +103,10 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
   <div class="bento-grid">
     <!-- Now Card: what I'm currently doing (replaces the old MBTI card) -->
     <NowStatus />
+
+    <div class="bento-band-string bento-band-string--1" aria-hidden="true">
+      <StringDivider variant="band" />
+    </div>
 
     <!-- Motto Card: click to toggle between motto and diary -->
     <button class="card card--motto" id="motto-card" type="button" aria-expanded="false">
@@ -134,38 +144,64 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
       </div>
     </article>
 
-    <!-- Major Card -->
-    <article class="card card--major card--link card--site" id="major-site-card">
-      <div class="site-card-face site-card-face--front" data-card-front>
-        <div class="trait-copy">
-          <p class="kicker">{t.major}</p>
-          <h3>{t.majorText}</h3>
-          <p class="detail">{t.majorDesc}</p>
-        </div>
-        <span class="trait-illustration" aria-hidden="true">
+    <div class="bento-band-string bento-band-string--2" aria-hidden="true">
+      <StringDivider variant="band" />
+    </div>
+
+    <!-- Direction Card: opens the optional CV modal when SITE.cv URLs are configured -->
+    <article class="card card--major card--link card--direction" id="direction-card">
+      <div class="trait-copy">
+        <p class="kicker">{t.direction}</p>
+        <h3>{t.directionText}</h3>
+        <p class="detail">{t.directionDesc}</p>
+      </div>
+      {hasCv && (
+        <span class="trait-cta" aria-hidden="true">
+          {t.cvLink}
           <svg
-            class="trait-bg-icon"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
+            stroke-width="1.8"
             stroke-linecap="round"
             stroke-linejoin="round"
+            aria-hidden="true"
           >
-            <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-            <path
-              d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6"
-            ></path>
-            <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"></path>
-            <path d="M8 11v-4a4 4 0 1 1 8 0v4"></path>
+            <path d="M17 7 7 17"></path>
+            <path d="M8 7h9v9"></path>
           </svg>
         </span>
+      )}
+      <span class="trait-illustration" aria-hidden="true">
+        <svg
+          class="trait-bg-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M14 20a2 2 0 1 0 -4 0a2 2 0 0 0 4 0z"></path>
+          <path d="M14 4a2 2 0 1 0 -4 0a2 2 0 0 0 4 0z"></path>
+          <path d="M6 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0z"></path>
+          <path d="M22 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0z"></path>
+          <path d="M14 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0z"></path>
+          <path d="M6 12h4"></path>
+          <path d="M14 12h4"></path>
+          <path d="M12 6v4"></path>
+          <path d="M12 14v4"></path>
+        </svg>
+      </span>
+      {hasCv && (
         <button
           class="site-open-button"
           type="button"
-          data-card-open
+          data-cv-open
+          aria-haspopup="dialog"
           aria-expanded="false"
-          aria-label={`${t.viewerOpen}: ${site.infosec.title}`}
+          aria-controls="cv-modal"
+          aria-label={`${t.cvLink}: ${cvTitle}`}
         >
           <span class="viewer-corner" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -176,89 +212,143 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
             </svg>
           </span>
         </button>
-      </div>
-
-      <div class="site-card-face site-card-face--back" data-card-back aria-hidden="true">
-        <div class="site-window-chrome">
-          <span class="site-window-dots" aria-hidden="true">
-            <span></span>
-            <span></span>
-            <span></span>
-          </span>
-          <div class="site-window-bar">
-            <span class="site-window-host">{site.infosec.host}</span>
-            <p class="site-window-title">{site.infosec.title}</p>
-          </div>
-          <div class="site-window-actions">
-            <a
-              href={site.infosec.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="site-window-link"
-              aria-label={`${t.viewerOpen}: ${site.infosec.title}`}
-            >
-              ↗
-            </a>
-            <button
-              class="site-window-close"
-              type="button"
-              data-card-close
-              aria-label={`${t.viewerClose}: ${site.infosec.title}`}
-            >
-              ×
-            </button>
-          </div>
-        </div>
-        <div class="site-window-frame">
-          <iframe
-            class="site-window-iframe"
-            data-site-frame
-            data-site-src={site.infosec.url}
-            title={site.infosec.title}
-            loading="lazy"
-          ></iframe>
-        </div>
-      </div>
+      )}
     </article>
 
-    <!-- Hobby Card -->
-    <button
+    <!-- Digital World Optical Viewfinder + Sliding Lens Focus Scale -->
+    <div class="bento-band-string bento-band-string--3" aria-hidden="true">
+      <StringDivider variant="band" />
+    </div>
+
+    <article
       class="card card--interest card--hobby"
       id="hobby-card"
-      type="button"
-      data-state="front"
-      aria-expanded="false"
-      aria-label={`${t.interests}: ${hobby.title}`}
+      data-view="gear"
+      data-gear-items={JSON.stringify(gearPayload)}
+      data-brand-logos={JSON.stringify(brandCatalog)}
+      data-kicker-gear={t.equipment}
+      data-kicker-prefs={t.interests}
+      data-label-to-prefs={t.gearToggleToPrefs}
+      data-label-to-gear={t.gearToggleToGear}
+      data-focus-sub-gap={FOCUS_SUB_GAP}
+      data-focus-subs-per-step={FOCUS_SUBS_PER_STEP}
+      data-focus-lead-subs={FOCUS_LEAD_SUBS}
     >
-      <!-- Face 1: front overview -->
-      <div class="hobby-face hobby-face--front">
-        <div class="trait-copy hobby-copy">
-          <p class="kicker">{t.interests}</p>
-          <h3>{hobby.title}</h3>
-        </div>
-
-        <div class="hobby-art" aria-hidden="true">
-          <span class="hobby-art-glow"></span>
-          <ul class="hobby-icon-grid">
-            {hobby.lines.map((item) => (
-              <li class:list={["hobby-icon-cell", `hobby-icon-cell--${item.key}`]}>
-                <img
-                  src={hobbyIcons[item.key as keyof typeof hobbyIcons]}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  class="hobby-icon"
-                />
-              </li>
-            ))}
-          </ul>
+      <div class="gear-header">
+        <p class="kicker" data-hobby-kicker>{t.equipment}</p>
+        <div class="gear-anchors">
+          <button
+            type="button"
+            class="gear-anchor"
+            data-hobby-view-toggle
+            aria-pressed="false"
+          >
+            {t.gearToggleToPrefs}
+          </button>
+          <span class="gear-anchor-sep" aria-hidden="true">/</span>
+          <button
+            type="button"
+            class="gear-anchor gear-anchor--all"
+            data-equip-all-btn
+            aria-expanded="false"
+            aria-controls="equip-popover"
+          >
+            <span>{t.gearAll}</span>
+            <span class="gear-anchor-arrow" aria-hidden="true">↗</span>
+          </button>
         </div>
       </div>
 
-      <!-- Face 2: hobby list -->
-      <div class="hobby-face hobby-face--back" aria-hidden="true">
-        <p class="kicker">{t.interests}</p>
+      <!-- Primary View: Optical Viewfinder + Translating Lens Distance Scale -->
+      <div class="gear-panel" data-gear-panel>
+        <div class="gear-viewfinder" data-gear-stage tabindex="0" aria-label={t.equipmentText}>
+          <!-- Optical equal-area official brand SVG watermark (tight viewBox, zero generic icons) -->
+          <div
+            class="gear-watermark-wrap"
+            data-gear-watermark-wrap
+            aria-hidden="true"
+            style={`--wm-w: ${firstBrand.wmWidth}px; --wm-h: ${firstBrand.wmHeight}px; --wm-op-dark: ${firstBrand.opacityDark}; --wm-op-light: ${firstBrand.opacityLight};`}
+          >
+            <svg
+              class="gear-watermark"
+              data-gear-watermark
+              viewBox={firstBrand.viewBox}
+              preserveAspectRatio="xMaxYMid meet"
+              fill="currentColor"
+              focusable="false"
+            >
+              <path
+                data-gear-watermark-path
+                d={firstBrand.path}
+                fill-rule={firstBrand.fillRule}
+              />
+            </svg>
+          </div>
 
+          <div class="gear-brow">
+            <span class="gear-crosshair" aria-hidden="true"></span>
+            <span class="gear-tag" data-gear-tag>{firstGear.tag}</span>
+          </div>
+
+          <div class="gear-focus-body" data-gear-focus aria-live="polite">
+            <div class="gear-headline">
+              <span class="gear-brand" data-gear-brand>{firstGear.series}</span>
+              <h3 class="gear-model" data-gear-model>{firstGear.model}</h3>
+            </div>
+            <p class="gear-caption">
+              <span class="gear-caption-dash" aria-hidden="true"></span>
+              <span data-gear-note>{firstGear.note}</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- True Sliding Lens Focus Scale: Fixed Center Violet Vernier + Translating Precision Track -->
+        <div class="focus-ring-viewport" data-focus-viewport aria-label={t.equipmentText}>
+          <div class="focus-reticle" aria-hidden="true">
+            <span class="focus-reticle-tri"></span>
+            <span class="focus-reticle-line"></span>
+          </div>
+
+          <div
+            class="focus-track"
+            data-focus-track
+            role="tablist"
+            aria-label={t.equipmentText}
+            style={`transform: translate3d(${-(FOCUS_LEAD_SUBS * FOCUS_SUB_GAP)}px, 0, 0);`}
+          >
+            {focusSubSlots.map((slot) => (
+              <span
+                class="focus-sub-tick"
+                style={`left: ${slot * FOCUS_SUB_GAP}px;`}
+                aria-hidden="true"
+              ></span>
+            ))}
+
+            {gearPayload.map((item, idx) => {
+              const xPx = (FOCUS_LEAD_SUBS + idx * FOCUS_SUBS_PER_STEP) * FOCUS_SUB_GAP;
+              return (
+                <button
+                  type="button"
+                  role="tab"
+                  class:list={["focus-major", idx === 0 && "is-active", idx === 1 && "is-near"]}
+                  data-focus-major={idx}
+                  aria-selected={idx === 0 ? "true" : "false"}
+                  aria-label={`${item.series} ${item.model}`}
+                  title={`${item.series} ${item.model}`}
+                  style={`left: ${xPx}px;`}
+                >
+                  <span class="focus-major-bar" aria-hidden="true"></span>
+                  <span class="focus-code">{item.code}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <!-- Secondary View: Personal Preferences -->
+      <div class="prefs-panel" data-prefs-panel aria-hidden="true" hidden>
+        <h3 class="prefs-heading">{hobby.title}</h3>
         <ul class="hobby-list" role="list">
           {hobby.lines.map((item) => (
             <li class="hobby-list-item">
@@ -276,28 +366,26 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
           ))}
         </ul>
       </div>
-
-      <!-- Face 3: equipment (minimal placeholder — full list lives in the popover) -->
-      <div class="hobby-face hobby-face--equip" aria-hidden="true">
-        <p class="kicker">{t.equipment}</p>
-        <h3 class="equip-title">{t.equipmentText}</h3>
-      </div>
-    </button>
+    </article>
 
     <!-- Current State Card -->
     <button class="card card--current" id="current-card" type="button" aria-expanded="false">
       <div class="current-face current-face--front">
         <div class="stack-head">
+          <div class="stack-head-row">
+            <p class="kicker">{t.current}</p>
+            <span class="stack-active-label" data-stack-active-label aria-live="polite"></span>
+          </div>
           <h3>{t.currentText}</h3>
           <p class="detail">{t.currentDesc}</p>
         </div>
         <ul class="stack-cloud" role="list" aria-label={t.currentText}>
           {techStackItems.map((item) => (
             <li>
-              <span class="stack-link" aria-label={item.name} title={item.name}>
+              <span class="stack-link" title={item.name} data-stack-name={item.name}>
                 <img
                   src={item.src}
-                  alt=""
+                  alt={item.name}
                   loading="lazy"
                   decoding="async"
                   class:list={["stack-icon", item.external && "stack-icon--external"]}
@@ -313,7 +401,7 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
           <p class="kicker">{t.currentChart}</p>
           <div class="chart-shell">
             <img
-              src="/examples/activity.svg"
+              src={`https://ghchart.rshah.org/${SITE.githubUsername}`}
               alt={t.currentChart}
               loading="lazy"
               decoding="async"
@@ -361,7 +449,7 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
           type="button"
           data-card-open
           aria-expanded="false"
-          aria-label={`${t.viewerOpen}: ${site.hfa.title}`}
+          aria-label={`${t.viewerOpen}: ${socialSite.title}`}
         >
           <span class="viewer-corner" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -374,7 +462,7 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
         </button>
       </div>
 
-      <div class="site-card-face site-card-face--back" data-card-back aria-hidden="true">
+      <div class="site-card-face site-card-face--back" data-card-back aria-hidden="true" inert>
         <div class="site-window-chrome">
           <span class="site-window-dots" aria-hidden="true">
             <span></span>
@@ -382,16 +470,16 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
             <span></span>
           </span>
           <div class="site-window-bar">
-            <span class="site-window-host">{site.hfa.host}</span>
-            <p class="site-window-title">{site.hfa.title}</p>
+            <span class="site-window-host">{socialSite.host}</span>
+            <p class="site-window-title">{socialSite.title}</p>
           </div>
           <div class="site-window-actions">
             <a
-              href={site.hfa.url}
+              href={socialSite.url}
               target="_blank"
               rel="noopener noreferrer"
               class="site-window-link"
-              aria-label={`${t.viewerOpen}: ${site.hfa.title}`}
+              aria-label={`${t.viewerOpen}: ${socialSite.title}`}
             >
               ↗
             </a>
@@ -399,7 +487,7 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
               class="site-window-close"
               type="button"
               data-card-close
-              aria-label={`${t.viewerClose}: ${site.hfa.title}`}
+              aria-label={`${t.viewerClose}: ${socialSite.title}`}
             >
               ×
             </button>
@@ -409,8 +497,8 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
           <iframe
             class="site-window-iframe"
             data-site-frame
-            data-site-src={site.hfa.url}
-            title={site.hfa.title}
+            data-site-src={socialSite.url}
+            title={socialSite.title}
             loading="lazy"
           ></iframe>
         </div>
@@ -446,31 +534,95 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
         </button>
       </div>
       <ul class="equip-popover-grid" role="list">
-        {equipmentItems.map((item) => (
-          <li class="equip-item">
-            <span class="equip-logo-wrap" aria-hidden="true">
-              <img
-                src={item.src}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                class:list={["equip-logo", item.external && "equip-logo--external"]}
-              />
-            </span>
-            <span class="equip-name">{item.name}</span>
-            <span class="equip-label">{item.label[locale as keyof typeof item.label]}</span>
-          </li>
-        ))}
+        {equipmentItems.map((item) => {
+          const brand = brandCatalog[item.brand];
+          return (
+            <li class="equip-item">
+              <span class="equip-logo-wrap" aria-hidden="true">
+                <svg
+                  class="equip-logo"
+                  viewBox={brand.viewBox}
+                  preserveAspectRatio="xMidYMid meet"
+                  fill="currentColor"
+                  focusable="false"
+                  style={`width: ${brand.popWidth}px; height: ${brand.popHeight}px;`}
+                >
+                  <path d={brand.path} fill-rule={brand.fillRule} />
+                </svg>
+              </span>
+              <span class="equip-name">{item.model[locale as keyof typeof item.model]}</span>
+              <span class="equip-label">{item.series[locale as keyof typeof item.series]}</span>
+            </li>
+          );
+        })}
       </ul>
     </div>
     <div class="equip-popover-arrow" aria-hidden="true"></div>
   </div>
+
+  {hasCv && (
+    <div
+      class="cv-modal"
+      id="cv-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cv-modal-title"
+      aria-hidden="true"
+    >
+      <div class="cv-modal-backdrop" data-cv-close></div>
+      <div class="cv-modal-panel">
+        <div class="site-window-chrome cv-modal-chrome">
+          <span class="site-window-dots" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+          <div class="site-window-bar">
+            <span class="site-window-host">{cvHost}</span>
+            <p class="site-window-title" id="cv-modal-title">{cvTitle}</p>
+          </div>
+          <div class="site-window-actions">
+            <a
+              href={cvUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="site-window-link"
+              aria-label={`${t.cvLink}: ${cvTitle}`}
+            >
+              ↗
+            </a>
+            <button
+              class="site-window-close"
+              type="button"
+              data-cv-close
+              aria-label={`${t.cvClose}: ${cvTitle}`}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+        <div class="site-window-frame cv-modal-frame">
+          <iframe
+            class="site-window-iframe"
+            data-cv-frame
+            data-cv-src={cvUrl}
+            title={cvTitle}
+            loading="lazy"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  )}
 </div>
 
 <script>
-  import { animate, stagger, createAnimatable, createSpring } from "animejs";
+  const initializedContainers = new WeakSet<Element>();
 
-  document.addEventListener("astro:page-load", () => {
+  function initPersonalityCards() {
+    const root = document.querySelector(".personality-flow-container");
+    if (!root || initializedContainers.has(root)) return;
+    initializedContainers.add(root);
+
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const finePointer = window.matchMedia("(pointer: fine)");
 
@@ -539,10 +691,26 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
       const chrome = card.querySelector(".site-window-chrome") as HTMLElement | null;
 
       const setOpen = (isOpen: boolean) => {
+        const outgoing = isOpen ? front : back;
+        const incoming = isOpen ? back : front;
+        const shouldMoveFocus = outgoing?.contains(document.activeElement);
+
         card.classList.toggle("is-window", isOpen);
-        if (front) front.setAttribute("aria-hidden", String(isOpen));
-        if (back) back.setAttribute("aria-hidden", String(!isOpen));
         if (openButton) openButton.setAttribute("aria-expanded", String(isOpen));
+
+        // Make the visible face available first, then move focus out of the
+        // face being hidden. Only the hidden face becomes inert, never the card.
+        if (incoming) {
+          incoming.inert = false;
+          incoming.setAttribute("aria-hidden", "false");
+        }
+        if (shouldMoveFocus) {
+          (isOpen ? closeButton : openButton)?.focus({ preventScroll: true });
+        }
+        if (outgoing) {
+          outgoing.inert = true;
+          outgoing.setAttribute("aria-hidden", "true");
+        }
 
         if (isOpen && frame && !frame.src) {
           const src = frame.dataset.siteSrc;
@@ -584,41 +752,486 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
       backSelector: ".current-face--back",
     });
 
-    // ─── Hobby card: 3-state cycle (front → list → equip → front)
-    // equip state opens a fixed popover instead of rendering grid inside the card
-    const hobbyCard = document.getElementById("hobby-card");
+    // Touch-friendly & desktop inline readout for tech stack icons
+    const currentCard = document.getElementById("current-card") as HTMLElement | null;
+    if (currentCard && currentCard.dataset.stackInspectBound !== "true") {
+      currentCard.dataset.stackInspectBound = "true";
+      const labelEl = currentCard.querySelector<HTMLElement>("[data-stack-active-label]");
+      const links = Array.from(currentCard.querySelectorAll<HTMLElement>(".stack-link"));
+      let clearTimer = 0;
+
+      const setSelected = (target: HTMLElement | null) => {
+        links.forEach((el) => el.classList.toggle("is-selected", el === target));
+        if (labelEl) {
+          const name = target?.dataset.stackName || "";
+          labelEl.textContent = name;
+          labelEl.classList.toggle("is-visible", Boolean(name));
+        }
+      };
+
+      currentCard.addEventListener("pointerover", (e: PointerEvent) => {
+        if (e.pointerType === "touch") return;
+        const link = (e.target as HTMLElement | null)?.closest<HTMLElement>(".stack-link");
+        if (link) setSelected(link);
+      });
+
+      currentCard.addEventListener("pointerout", (e: PointerEvent) => {
+        if (e.pointerType === "touch") return;
+        const related = e.relatedTarget as HTMLElement | null;
+        if (related?.closest(".stack-link")) return;
+        setSelected(null);
+      });
+
+      currentCard.addEventListener("click", (e) => {
+        if (finePointer.matches) return;
+        const link = (e.target as HTMLElement | null)?.closest<HTMLElement>(".stack-link");
+        if (!link) {
+          setSelected(null);
+          return;
+        }
+        e.stopPropagation();
+        const isSame = link.classList.contains("is-selected");
+        setSelected(isSame ? null : link);
+        if (clearTimer) window.clearTimeout(clearTimer);
+        if (!isSame) {
+          clearTimer = window.setTimeout(() => setSelected(null), 2600);
+        }
+      });
+    }
+
+    // ─── Digital World Optical Viewfinder + Sliding Lens Focus Scale + Preferences Toggle
+    const hobbyCard = document.getElementById("hobby-card") as HTMLElement | null;
     const equipPopover = document.getElementById("equip-popover") as HTMLElement | null;
 
     if (hobbyCard && hobbyCard.dataset.bound !== "true") {
       hobbyCard.dataset.bound = "true";
 
-      const faceFront = hobbyCard.querySelector(".hobby-face--front") as HTMLElement | null;
-      const faceBack = hobbyCard.querySelector(".hobby-face--back") as HTMLElement | null;
-      const faceEquip = hobbyCard.querySelector(".hobby-face--equip") as HTMLElement | null;
-      const popoverCloseBtn = equipPopover?.querySelector(".equip-popover-close") as HTMLButtonElement | null;
+      interface GearItem {
+        series: string;
+        model: string;
+        brand: string;
+        code: string;
+        tag: string;
+        note: string;
+      }
 
-      const states = ["front", "list", "equip"] as const;
-      type HobbyState = (typeof states)[number];
+      interface BrandMarkRuntime {
+        viewBox: string;
+        path: string;
+        fillRule: "evenodd" | "nonzero";
+        wmWidth: number;
+        wmHeight: number;
+        opacityDark: number;
+        opacityLight: number;
+      }
 
-      // The popover is position:absolute inside .personality-flow-container
-      // (its containing block — the container's `perspective` makes it one),
-      // so all coordinates are relative to the container, NOT the viewport.
-      // That way it scrolls with the page and stays glued to the card.
-      const container = equipPopover?.closest(
-        ".personality-flow-container",
-      ) as HTMLElement | null;
+      let gearItems: GearItem[] = [];
+      let brandMarks: Record<string, BrandMarkRuntime> = {};
+      try {
+        gearItems = JSON.parse(hobbyCard.dataset.gearItems || "[]");
+        brandMarks = JSON.parse(hobbyCard.dataset.brandLogos || "{}");
+      } catch {
+        gearItems = [];
+        brandMarks = {};
+      }
+
+      const SUB_GAP = Number(hobbyCard.dataset.focusSubGap) || 16;
+      const SUBS_PER_STEP = Number(hobbyCard.dataset.focusSubsPerStep) || 5;
+      const LEAD_SUBS = Number(hobbyCard.dataset.focusLeadSubs) || 10;
+      const STEP_PX = SUB_GAP * SUBS_PER_STEP;
+      const BASE_OFFSET = LEAD_SUBS * SUB_GAP;
+
+      const kickerEl = hobbyCard.querySelector<HTMLElement>("[data-hobby-kicker]");
+      const viewToggleBtn = hobbyCard.querySelector<HTMLButtonElement>("[data-hobby-view-toggle]");
+      const allBtn = hobbyCard.querySelector<HTMLButtonElement>("[data-equip-all-btn]");
+      const gearPanel = hobbyCard.querySelector<HTMLElement>("[data-gear-panel]");
+      const prefsPanel = hobbyCard.querySelector<HTMLElement>("[data-prefs-panel]");
+      const gearStage = hobbyCard.querySelector<HTMLElement>("[data-gear-stage]");
+      const gearFocusBody = hobbyCard.querySelector<HTMLElement>("[data-gear-focus]");
+      const gearWatermarkWrap = hobbyCard.querySelector<HTMLElement>("[data-gear-watermark-wrap]");
+      const gearWatermark = hobbyCard.querySelector<SVGSVGElement>("[data-gear-watermark]");
+      const gearWatermarkPath = hobbyCard.querySelector<SVGPathElement>("[data-gear-watermark-path]");
+      const gearTagEl = hobbyCard.querySelector<HTMLElement>("[data-gear-tag]");
+      const gearBrandEl = hobbyCard.querySelector<HTMLElement>("[data-gear-brand]");
+      const gearModelEl = hobbyCard.querySelector<HTMLElement>("[data-gear-model]");
+      const gearNoteEl = hobbyCard.querySelector<HTMLElement>("[data-gear-note]");
+      const focusTrack = hobbyCard.querySelector<HTMLElement>("[data-focus-track]");
+      const majorBtns = Array.from(hobbyCard.querySelectorAll<HTMLButtonElement>("[data-focus-major]"));
+      const popoverCloseBtn = equipPopover?.querySelector<HTMLButtonElement>(".equip-popover-close") || null;
+
+      let activeGearIdx = 0;
+      let currentTrackX = -BASE_OFFSET;
+      let popoverOpen = false;
+      let isHoveringGear = false;
+      let isScrubbing = false;
+      let suppressClickUntil = 0;
+      let focusAnim: Animation | null = null;
+      let wmAnim: Animation | null = null;
+      let autoTimer: number | null = null;
+
+      const offsetForIndex = (idx: number) => -(BASE_OFFSET + idx * STEP_PX);
+
+      const updateTrackVisuals = (idx: number) => {
+        majorBtns.forEach((btn, i) => {
+          const dist = Math.abs(i - idx);
+          btn.classList.toggle("is-active", dist === 0);
+          btn.classList.toggle("is-near", dist === 1);
+          btn.setAttribute("aria-selected", String(dist === 0));
+        });
+      };
+
+      const renderSpecimen = (safeIdx: number, dir: number, animate: boolean) => {
+        const item = gearItems[safeIdx];
+        if (!item) return;
+
+        if (gearTagEl) gearTagEl.textContent = item.tag;
+        if (gearBrandEl) gearBrandEl.textContent = item.series;
+        if (gearModelEl) gearModelEl.textContent = item.model;
+        if (gearNoteEl) gearNoteEl.textContent = item.note;
+        const brandMark = brandMarks[item.brand];
+        if (brandMark && gearWatermarkWrap && gearWatermark && gearWatermarkPath) {
+          gearWatermarkWrap.style.setProperty("--wm-w", `${brandMark.wmWidth}px`);
+          gearWatermarkWrap.style.setProperty("--wm-h", `${brandMark.wmHeight}px`);
+          gearWatermarkWrap.style.setProperty("--wm-op-dark", String(brandMark.opacityDark));
+          gearWatermarkWrap.style.setProperty("--wm-op-light", String(brandMark.opacityLight));
+          gearWatermark.setAttribute("viewBox", brandMark.viewBox);
+          gearWatermarkPath.setAttribute("d", brandMark.path);
+          gearWatermarkPath.setAttribute("fill-rule", brandMark.fillRule);
+        }
+
+        updateTrackVisuals(safeIdx);
+
+        if (animate && !prefersReducedMotion.matches) {
+          // Camera lens Focus Pull: brief optical defocus blur(2px) -> crisp lock + micro shift
+          if (gearFocusBody) {
+            focusAnim?.cancel();
+            focusAnim = gearFocusBody.animate(
+              [
+                {
+                  transform: `translate3d(${dir * 9}px, 0, 0)`,
+                  filter: "blur(2.2px)",
+                  opacity: 0.16,
+                },
+                {
+                  transform: "translate3d(0, 0, 0)",
+                  filter: "blur(0px)",
+                  opacity: 1,
+                },
+              ],
+              { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
+            );
+          }
+          if (gearWatermark) {
+            wmAnim?.cancel();
+            wmAnim = gearWatermark.animate(
+              [
+                {
+                  transform: `translate3d(${dir * 12}px, 0, 0) scale(0.95)`,
+                  filter: "blur(3px)",
+                  opacity: 0,
+                },
+                {
+                  transform: "translate3d(0, 0, 0) scale(1)",
+                  filter: "blur(0px)",
+                  opacity: 1,
+                },
+              ],
+              { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
+            );
+          }
+        }
+      };
+
+      const selectGear = (nextIdx: number, dir = 1, animate = true, moveTrack = true) => {
+        if (gearItems.length === 0) return;
+        const total = gearItems.length;
+        const safeIdx = ((nextIdx % total) + total) % total;
+        const changed = safeIdx !== activeGearIdx;
+        activeGearIdx = safeIdx;
+
+        if (moveTrack && focusTrack) {
+          currentTrackX = offsetForIndex(safeIdx);
+          focusTrack.classList.remove("is-dragging");
+          focusTrack.style.transform = `translate3d(${currentTrackX}px, 0, 0)`;
+        }
+
+        if (changed || !animate) {
+          renderSpecimen(safeIdx, dir, animate);
+        } else {
+          updateTrackVisuals(safeIdx);
+        }
+      };
+
+      let autoResumeAt = 0;
+
+      const stopAuto = () => {
+        if (autoTimer !== null) {
+          window.clearInterval(autoTimer);
+          autoTimer = null;
+        }
+      };
+
+      const deferAuto = (ms = 14000) => {
+        autoResumeAt = performance.now() + ms;
+      };
+
+      const canHoverFine = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+      const startAuto = () => {
+        stopAuto();
+        // Disable auto-sliding on touch/mobile/non-hover devices (auto-shift causes mis-taps!)
+        if (prefersReducedMotion.matches || !canHoverFine.matches || gearItems.length <= 1) return;
+        autoTimer = window.setInterval(() => {
+          if (
+            document.hidden ||
+            isHoveringGear ||
+            isScrubbing ||
+            popoverOpen ||
+            performance.now() < autoResumeAt ||
+            hobbyCard.dataset.view !== "gear" ||
+            !hobbyCard.isConnected
+          ) {
+            return;
+          }
+          selectGear(activeGearIdx + 1, 1, true, true);
+        }, 6200);
+      };
+
+      // Clicking any visible major tick on the left/right smoothly rolls it to center vernier
+      majorBtns.forEach((btn, idx) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (performance.now() < suppressClickUntil) return;
+          if (idx === activeGearIdx) return;
+          const dir = idx > activeGearIdx ? 1 : -1;
+          selectGear(idx, dir, true, true);
+          deferAuto();
+        });
+      });
+
+      // 1:1 continuous mechanical drag & touch flick scrubbing on the sliding focus scale & viewfinder
+      if (gearPanel && focusTrack) {
+        let dragPointerId = -1;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dragOriginTrackX = 0;
+        let dragStartIdx = 0;
+        let lastMoveX = 0;
+        let lastMoveTime = 0;
+        let dragVelocityX = 0;
+        let dragIntent: "none" | "undecided" | "horizontal" | "vertical" = "none";
+
+        const minTrackX = offsetForIndex(gearItems.length - 1);
+        const maxTrackX = offsetForIndex(0);
+
+        gearPanel.addEventListener("pointerdown", (e: PointerEvent) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          dragPointerId = e.pointerId;
+          dragIntent = "undecided";
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          dragOriginTrackX = currentTrackX;
+          dragStartIdx = activeGearIdx;
+          lastMoveX = e.clientX;
+          lastMoveTime = performance.now();
+          dragVelocityX = 0;
+        });
+
+        gearPanel.addEventListener("pointermove", (e: PointerEvent) => {
+          if (e.pointerId !== dragPointerId || dragIntent === "none") return;
+          const dx = e.clientX - dragStartX;
+          const dy = e.clientY - dragStartY;
+
+          if (dragIntent === "undecided") {
+            if (Math.hypot(dx, dy) < 7) return;
+            if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+              dragIntent = "vertical";
+              return;
+            }
+            dragIntent = "horizontal";
+            isScrubbing = true;
+            gearPanel.classList.add("is-scrubbing");
+            focusTrack.classList.add("is-dragging");
+            try {
+              gearPanel.setPointerCapture(e.pointerId);
+            } catch {
+              // ignore
+            }
+          }
+
+          if (dragIntent !== "horizontal") return;
+
+          const now = performance.now();
+          const dt = now - lastMoveTime;
+          if (dt > 0) {
+            const instV = (e.clientX - lastMoveX) / dt;
+            dragVelocityX = dragVelocityX * 0.45 + instV * 0.55;
+            lastMoveX = e.clientX;
+            lastMoveTime = now;
+          }
+
+          // Apply gentle mechanical rubber-band resistance past ends [0 .. N-1]
+          let nextX = dragOriginTrackX + dx;
+          if (nextX > maxTrackX) nextX = maxTrackX + (nextX - maxTrackX) * 0.25;
+          else if (nextX < minTrackX) nextX = minTrackX + (nextX - minTrackX) * 0.25;
+
+          currentTrackX = nextX;
+          focusTrack.style.transform = `translate3d(${nextX.toFixed(1)}px, 0, 0)`;
+
+          // Live focus-pull readout as major ticks pass under the fixed center violet vernier
+          const rawIdx = Math.round((-nextX - BASE_OFFSET) / STEP_PX);
+          const clampedIdx = Math.max(0, Math.min(gearItems.length - 1, rawIdx));
+          if (clampedIdx !== activeGearIdx) {
+            const dir = clampedIdx > activeGearIdx ? 1 : -1;
+            activeGearIdx = clampedIdx;
+            renderSpecimen(clampedIdx, dir, true);
+          }
+        });
+
+        const endScrub = (e: PointerEvent) => {
+          if (e.pointerId !== dragPointerId) return;
+          const wasHorizontal = dragIntent === "horizontal";
+          dragPointerId = -1;
+          dragIntent = "none";
+          isScrubbing = false;
+          gearPanel.classList.remove("is-scrubbing");
+          focusTrack.classList.remove("is-dragging");
+
+          if (gearPanel.hasPointerCapture(e.pointerId)) {
+            try {
+              gearPanel.releasePointerCapture(e.pointerId);
+            } catch {
+              // ignore
+            }
+          }
+
+          if (wasHorizontal) {
+            suppressClickUntil = performance.now() + 180;
+            // Support quick short mobile thumb flicks with inertial projection
+            const projectedX = currentTrackX + Math.max(-STEP_PX * 1.8, Math.min(STEP_PX * 1.8, dragVelocityX * 140));
+            let snapped = Math.max(
+              0,
+              Math.min(gearItems.length - 1, Math.round((-projectedX - BASE_OFFSET) / STEP_PX)),
+            );
+            if (snapped === dragStartIdx && Math.abs(dragVelocityX) > 0.24) {
+              snapped = Math.max(0, Math.min(gearItems.length - 1, dragStartIdx + (dragVelocityX < 0 ? 1 : -1)));
+            }
+            const dir = snapped >= activeGearIdx ? 1 : -1;
+            selectGear(snapped, dir, snapped !== activeGearIdx, true);
+            deferAuto();
+          }
+        };
+
+        gearPanel.addEventListener("pointerup", endScrub);
+        gearPanel.addEventListener("pointercancel", endScrub);
+
+        // Damped horizontal wheel / trackpad dial (never hijacks vertical scrolling)
+        let wheelAcc = 0;
+        let wheelLastTime = 0;
+        let wheelCooldownUntil = 0;
+        gearPanel.addEventListener(
+          "wheel",
+          (e: WheelEvent) => {
+            const absX = Math.abs(e.deltaX);
+            const absY = Math.abs(e.deltaY);
+            const isHoriz = absX > absY * 1.15 && absX >= 1.5;
+            const isShift = e.shiftKey && absY >= 1.5;
+            if (!isHoriz && !isShift) return;
+
+            e.preventDefault();
+            const now = performance.now();
+            if (now - wheelLastTime > 160) wheelAcc = 0;
+            wheelLastTime = now;
+            if (now < wheelCooldownUntil) return;
+
+            const delta = isHoriz ? e.deltaX : e.deltaY;
+            wheelAcc += delta;
+            if (Math.abs(wheelAcc) >= 52) {
+              const dir = wheelAcc > 0 ? 1 : -1;
+              wheelAcc = 0;
+              wheelCooldownUntil = now + 240;
+              selectGear(activeGearIdx + dir, dir, true, true);
+              deferAuto();
+            }
+          },
+          { passive: false },
+        );
+      }
+
+      gearStage?.addEventListener("keydown", (e: KeyboardEvent) => {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          selectGear(activeGearIdx - 1, -1, true, true);
+          deferAuto();
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          selectGear(activeGearIdx + 1, 1, true, true);
+          deferAuto();
+        }
+      });
+
+      hobbyCard.addEventListener("pointerenter", (e: PointerEvent) => {
+        if (e.pointerType === "mouse") isHoveringGear = true;
+      });
+      hobbyCard.addEventListener("pointerleave", (e: PointerEvent) => {
+        if (e.pointerType === "mouse") isHoveringGear = false;
+      });
+      hobbyCard.addEventListener("focusin", () => {
+        isHoveringGear = true;
+      });
+      hobbyCard.addEventListener("focusout", () => {
+        isHoveringGear = false;
+      });
+
+      // Toggle between Optical Focus-Ring Viewfinder and Personal Preferences
+      const applyView = (view: "gear" | "prefs") => {
+        hobbyCard.dataset.view = view;
+        const isPrefs = view === "prefs";
+        if (kickerEl) kickerEl.textContent = isPrefs ? (hobbyCard.dataset.kickerPrefs || "") : (hobbyCard.dataset.kickerGear || "");
+        if (viewToggleBtn) {
+          viewToggleBtn.textContent = isPrefs ? (hobbyCard.dataset.labelToGear || "") : (hobbyCard.dataset.labelToPrefs || "");
+          viewToggleBtn.setAttribute("aria-pressed", String(isPrefs));
+        }
+        if (gearPanel) {
+          gearPanel.hidden = isPrefs;
+          gearPanel.setAttribute("aria-hidden", String(isPrefs));
+        }
+        if (prefsPanel) {
+          prefsPanel.hidden = !isPrefs;
+          prefsPanel.setAttribute("aria-hidden", String(!isPrefs));
+        }
+      };
+
+      viewToggleBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const nextView = hobbyCard.dataset.view === "prefs" ? "gear" : "prefs";
+        applyView(nextView);
+      });
+
+      // Full equipment popover
+      const container = equipPopover?.closest(".personality-flow-container") as HTMLElement | null;
 
       const positionPopover = () => {
         if (!equipPopover || !container) return;
+
+        // On compact mobile screens, present as a clean fixed bottom sheet (zero clipping/collision)
+        if (window.innerWidth <= 640) {
+          equipPopover.dataset.sheet = "mobile";
+          equipPopover.style.width = "";
+          equipPopover.style.left = "";
+          equipPopover.style.top = "";
+          equipPopover.style.bottom = "";
+          return;
+        }
+
+        delete equipPopover.dataset.sheet;
         const cardRect = hobbyCard.getBoundingClientRect();
         const boxRect = container.getBoundingClientRect();
         const gap = 12;
         const containerW = container.clientWidth;
         const containerH = container.clientHeight;
-        const pw = Math.min(380, window.innerWidth - 24);
+        const pw = Math.min(390, window.innerWidth - 24);
 
-        // Card position within the container's coordinate space — constant
-        // across scrolling, since both rects shift by the same amount.
         const cardLeft = cardRect.left - boxRect.left;
         const cardTop = cardRect.top - boxRect.top;
         const cardCenterX = cardLeft + cardRect.width / 2;
@@ -626,11 +1239,8 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
         const left = Math.max(0, Math.min(cardCenterX - pw / 2, containerW - pw));
         equipPopover.style.width = `${pw}px`;
         equipPopover.style.left = `${left}px`;
-
-        // Arrow points to the centre of the hobby card.
         equipPopover.style.setProperty("--arrow-offset", `${cardCenterX - left}px`);
 
-        // Above the card when there's screen room, otherwise below.
         if (cardRect.top > 340) {
           equipPopover.style.bottom = `${containerH - cardTop + gap}px`;
           equipPopover.style.top = "auto";
@@ -644,6 +1254,8 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
 
       const openPopover = () => {
         if (!equipPopover) return;
+        popoverOpen = true;
+        allBtn?.setAttribute("aria-expanded", "true");
         positionPopover();
         equipPopover.style.display = "block";
         requestAnimationFrame(() => {
@@ -653,133 +1265,237 @@ const site = sitePages[locale as keyof typeof sitePages] || sitePages.zh;
       };
 
       const closePopover = () => {
-        if (!equipPopover) return;
+        if (!equipPopover || !popoverOpen) return;
+        popoverOpen = false;
+        allBtn?.setAttribute("aria-expanded", "false");
         equipPopover.classList.remove("is-open");
         equipPopover.setAttribute("aria-hidden", "true");
-        equipPopover.addEventListener("transitionend", () => {
-          if (!equipPopover.classList.contains("is-open")) {
-            equipPopover.style.display = "none";
-          }
-        }, { once: true });
+        equipPopover.addEventListener(
+          "transitionend",
+          () => {
+            if (!equipPopover.classList.contains("is-open")) {
+              equipPopover.style.display = "none";
+            }
+          },
+          { once: true },
+        );
       };
 
-      const applyState = (state: HobbyState) => {
-        hobbyCard.dataset.state = state;
-        hobbyCard.setAttribute("aria-expanded", state !== "front" ? "true" : "false");
-        if (faceFront) faceFront.setAttribute("aria-hidden", String(state !== "front"));
-        if (faceBack) faceBack.setAttribute("aria-hidden", String(state !== "list"));
-        if (faceEquip) faceEquip.setAttribute("aria-hidden", String(state !== "equip"));
-        hobbyCard.classList.toggle("is-revealed", state === "list");
-        hobbyCard.classList.toggle("is-equip", state === "equip");
-        if (state === "equip") openPopover();
-        else closePopover();
-      };
-
-      hobbyCard.addEventListener("click", () => {
-        const cur = (hobbyCard.dataset.state as HobbyState) || "front";
-        const idx = states.indexOf(cur);
-        applyState(states[(idx + 1) % states.length]);
+      allBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (popoverOpen) closePopover();
+        else openPopover();
       });
 
       popoverCloseBtn?.addEventListener("click", (e) => {
         e.stopPropagation();
-        applyState("front");
+        closePopover();
       });
 
-      // Close when clicking outside both card and popover
       document.addEventListener("click", (e) => {
-        if (hobbyCard.dataset.state !== "equip") return;
+        if (!popoverOpen) return;
         const target = e.target as Node;
         if (!hobbyCard.contains(target) && !equipPopover?.contains(target)) {
-          applyState("front");
+          closePopover();
         }
       });
 
-      // Recompute on resize (layout shifts). No scroll handler needed:
-      // the popover is absolutely positioned within the flow container,
-      // so it scrolls together with the card as part of the page.
-      window.addEventListener("resize", () => {
-        if (hobbyCard.dataset.state === "equip") positionPopover();
-      }, { passive: true });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && popoverOpen) {
+          closePopover();
+        }
+      });
+
+      window.addEventListener(
+        "resize",
+        () => {
+          if (popoverOpen) positionPopover();
+        },
+        { passive: true },
+      );
+
+      document.addEventListener("astro:before-swap", stopAuto, { once: true });
+      startAuto();
     }
 
-    setupSiteCard("major-site-card");
+    // ─── Direction card → CV modal ───────────────────────────
+    const directionCard = document.getElementById("direction-card");
+    const cvModal = document.getElementById("cv-modal") as HTMLElement | null;
+
+    if (directionCard && cvModal && directionCard.dataset.bound !== "true") {
+      directionCard.dataset.bound = "true";
+      const cvOpenButton = directionCard.querySelector("[data-cv-open]") as HTMLButtonElement | null;
+      const cvFrame = cvModal.querySelector("[data-cv-frame]") as HTMLIFrameElement | null;
+      const cvCloseButtons = cvModal.querySelectorAll<HTMLElement>("[data-cv-close]");
+      let cvReturnFocus: HTMLElement | null = null;
+      let previousOverflow = "";
+      let cvCloseTimer: number | undefined;
+
+      const setCvOpen = (isOpen: boolean) => {
+        if (isOpen) {
+          if (cvCloseTimer) window.clearTimeout(cvCloseTimer);
+          cvReturnFocus = document.activeElement as HTMLElement | null;
+          previousOverflow = document.body.style.overflow;
+          cvModal.style.display = "flex";
+          cvModal.setAttribute("aria-hidden", "false");
+          cvOpenButton?.setAttribute("aria-expanded", "true");
+          if (cvFrame && !cvFrame.src) {
+            const src = cvFrame.dataset.cvSrc;
+            if (src) cvFrame.src = src;
+          }
+          document.body.style.overflow = "hidden";
+          requestAnimationFrame(() => {
+            cvModal.classList.add("is-open");
+            (cvModal.querySelector("button[data-cv-close]") as HTMLElement | null)?.focus({ preventScroll: true });
+          });
+        } else {
+          cvModal.classList.remove("is-open");
+          cvModal.setAttribute("aria-hidden", "true");
+          cvOpenButton?.setAttribute("aria-expanded", "false");
+          document.body.style.overflow = previousOverflow;
+          cvReturnFocus?.focus({ preventScroll: true });
+          cvReturnFocus = null;
+          cvCloseTimer = window.setTimeout(() => {
+            if (!cvModal.classList.contains("is-open")) cvModal.style.display = "none";
+          }, 340);
+        }
+      };
+
+      cvOpenButton?.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setCvOpen(true);
+      });
+
+      cvCloseButtons.forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.preventDefault();
+          setCvOpen(false);
+        });
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && cvModal.classList.contains("is-open")) {
+          event.preventDefault();
+          setCvOpen(false);
+        }
+      });
+
+      // Keep keyboard focus inside the dialog while it is open.
+      cvModal.addEventListener("keydown", (event) => {
+        if (event.key !== "Tab" || !cvModal.classList.contains("is-open")) return;
+        const focusables = Array.from(
+          cvModal.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+    }
+
     setupSiteCard("social-site-card");
     setupPointerGlow();
 
-    // ─── Anime.js: 3D Tilt + Entrance Animations ─────────────
-    if (!prefersReducedMotion.matches) {
-      // ── 3D Card Tilt (createAnimatable) ──────────────────────
-      // Only for fine-pointer (mouse) users. Creates a live
-      // rotateX/rotateY that tracks the cursor position.
-      if (finePointer.matches) {
-        document.querySelectorAll(".bento-grid .card").forEach((card) => {
-          const el = card as HTMLElement;
-          if (el.dataset.tiltBound === "true") return;
-          el.dataset.tiltBound = "true";
+    // Basic card interactions are already bound. Animation loading must never
+    // hold clicks hostage or wait for unrelated fonts/images to finish loading.
+    const initAnimations = async () => {
+      if (prefersReducedMotion.matches) return;
+      const { animate, stagger, createAnimatable, createSpring } = await import("animejs");
+      if (!root.isConnected) return;
 
-          const tilt = createAnimatable(el, {
-            rotateX: { duration: 350, ease: "out(3)" },
-            rotateY: { duration: 350, ease: "out(3)" },
-          });
+      // ─── Anime.js: 3D Tilt + Entrance Animations ─────────────
+      if (!prefersReducedMotion.matches) {
+        // ── 3D Card Tilt (createAnimatable) ──────────────────────
+        // Only for fine-pointer (mouse) users. Creates a live
+        // rotateX/rotateY that tracks the cursor position.
+        if (finePointer.matches) {
+          document.querySelectorAll(".bento-grid .card").forEach((card) => {
+            const el = card as HTMLElement;
+            if (el.dataset.tiltBound === "true") return;
+            el.dataset.tiltBound = "true";
 
-          el.addEventListener("pointermove", (e: PointerEvent) => {
-            const rect = el.getBoundingClientRect();
-            tilt.rotateX(((e.clientY - rect.top) / rect.height - 0.5) * -6);
-            tilt.rotateY(((e.clientX - rect.left) / rect.width - 0.5) * 6);
-          });
+            const tilt = createAnimatable(el, {
+              rotateX: { duration: 350, ease: "out(3)" },
+              rotateY: { duration: 350, ease: "out(3)" },
+            });
 
-          el.addEventListener("pointerleave", () => {
-            tilt.rotateX(0);
-            tilt.rotateY(0);
+            el.addEventListener("pointermove", (e: PointerEvent) => {
+              if (document.documentElement.getAttribute("data-tyndall-mode") === "2.0") return;
+              const rect = el.getBoundingClientRect();
+              tilt.rotateX(((e.clientY - rect.top) / rect.height - 0.5) * -6);
+              tilt.rotateY(((e.clientX - rect.left) / rect.width - 0.5) * 6);
+            });
+
+            el.addEventListener("pointerleave", () => {
+              if (document.documentElement.getAttribute("data-tyndall-mode") === "2.0") return;
+              tilt.rotateX(0);
+              tilt.rotateY(0);
+            });
           });
-        });
+        }
+
+        // ── Scroll-triggered Entrance Animations ─────────────────
+        // Uses IntersectionObserver to fire once when the bento
+        // grid first scrolls into view, then disconnects.
+        const bentoGrid = document.querySelector<HTMLElement>(".bento-grid");
+        if (bentoGrid) {
+          const entranceObserver = new IntersectionObserver(
+            (entries) => {
+              if (!entries[0].isIntersecting) return;
+              entranceObserver.disconnect();
+
+              // 1. Cards stagger float-in
+              animate(".bento-grid .card", {
+                opacity: [0, 1],
+                translateY: [28, 0],
+                scale: [0.97, 1],
+                delay: stagger(65),
+                duration: 700,
+                ease: "outExpo",
+              });
+
+              // 2. Tech stack icons scatter-in (starts 320ms after cards)
+              animate(".stack-cloud li", {
+                opacity: [0, 1],
+                scale: [0.72, 1],
+                delay: stagger(18, { from: "random", start: 340 }),
+                duration: 420,
+                ease: "outBack(1.4)",
+              });
+
+              // 3. Social chips spring bounce-in (starts 420ms after cards)
+              animate(".chips li", {
+                opacity: [0, 1],
+                translateX: [18, 0],
+                scale: [0.9, 1],
+                delay: stagger(80, { start: 440 }),
+                duration: 560,
+                ease: createSpring({ stiffness: 100, damping: 14 }),
+              });
+            },
+            { threshold: 0.08 },
+          );
+
+          entranceObserver.observe(bentoGrid);
+        }
       }
+    };
+    void initAnimations().catch((error) => {
+      console.warn("Card animations could not load; card interactions remain available.", error);
+    });
+  }
 
-      // ── Scroll-triggered Entrance Animations ─────────────────
-      // Uses IntersectionObserver to fire once when the bento
-      // grid first scrolls into view, then disconnects.
-      const bentoGrid = document.querySelector<HTMLElement>(".bento-grid");
-      if (bentoGrid) {
-        const entranceObserver = new IntersectionObserver(
-          (entries) => {
-            if (!entries[0].isIntersecting) return;
-            entranceObserver.disconnect();
-
-            // 1. Cards stagger float-in
-            animate(".bento-grid .card", {
-              opacity: [0, 1],
-              translateY: [28, 0],
-              scale: [0.97, 1],
-              delay: stagger(65),
-              duration: 700,
-              ease: "outExpo",
-            });
-
-            // 2. Tech stack icons scatter-in (starts 320ms after cards)
-            animate(".stack-cloud li", {
-              opacity: [0, 1],
-              scale: [0.72, 1],
-              delay: stagger(18, { from: "random", start: 340 }),
-              duration: 420,
-              ease: "outBack(1.4)",
-            });
-
-            // 3. Social chips spring bounce-in (starts 420ms after cards)
-            animate(".chips li", {
-              opacity: [0, 1],
-              translateX: [18, 0],
-              scale: [0.9, 1],
-              delay: stagger(80, { start: 440 }),
-              duration: 560,
-              ease: createSpring({ stiffness: 100, damping: 14 }),
-            });
-          },
-          { threshold: 0.08 },
-        );
-
-        entranceObserver.observe(bentoGrid);
-      }
-    }
-  });
+  // Module scripts run after parsing. Also initialize every fresh Astro page;
+  // the WeakSet prevents duplicate click handlers on the initial page-load.
+  initPersonalityCards();
+  document.addEventListener("astro:page-load", initPersonalityCards);
 </script>

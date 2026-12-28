@@ -15,18 +15,21 @@ const PUBLIC_DIR = path.join(PROJECT_ROOT, 'public');
 const dimensionCache = new Map();
 
 async function getLocalImageDimensions(src) {
-  if (!src || src.startsWith('http://') || src.startsWith('https://') || src.startsWith('data:')) {
-    return null;
-  }
   // Only handle root-relative paths that resolve into public/ — anything
   // else (relative paths, unknown schemes) is left alone rather than guessed.
-  if (!src.startsWith('/')) return null;
+  if (typeof src !== 'string' || !src.startsWith('/') || src.startsWith('//')) return null;
 
   if (dimensionCache.has(src)) return dimensionCache.get(src);
 
-  const filePath = path.join(PUBLIC_DIR, decodeURIComponent(src));
   let dimensions = null;
   try {
+    // Queries/fragments are URL metadata, not part of the on-disk filename.
+    // Malformed escapes should not fail a whole build; traversal must stay out
+    // of the metadata reader even when a slash is percent-encoded.
+    const pathname = decodeURIComponent(src.split(/[?#]/, 1)[0]);
+    const filePath = path.resolve(PUBLIC_DIR, `.${pathname}`);
+    const relative = path.relative(PUBLIC_DIR, filePath);
+    if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return null;
     if (fs.existsSync(filePath)) {
       const meta = await sharp(filePath).metadata();
       if (meta.width && meta.height) {

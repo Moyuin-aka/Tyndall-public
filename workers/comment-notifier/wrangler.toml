@@ -2,9 +2,9 @@ name = "comment-notifier"
 main = "worker.js"
 compatibility_date = "2024-01-01"
 
-# 非敏感环境变量（可以提交到 Git）
+# 非敏感环境变量（替换为你的站点配置）
 [vars]
-ADMIN_EMAIL = "author@example.com"
+ADMIN_EMAIL = "admin@example.com"
 FROM_EMAIL = "noreply@example.com"
 SITE_NAME = "Your Name"
 SITE_URL = "https://example.com"

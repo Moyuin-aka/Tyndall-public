@@ -3,6 +3,19 @@
 // article being read, a video, …). Keeps the `card--mbti` class so it inherits
 // the grid slot + all responsive rules of the card it replaces.
 const locale = Astro.currentLocale === 'en' ? 'en' : 'zh';
+const icons = {
+  coding: 'm8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18',
+  vibe: 'm5 7 5 5-5 5m8 0h6',
+  reading: 'M12 5v16M3 3l9 2 9-2v16l-9 2-9-2Z',
+  writing: 'm15 4 5 5M4 20l5-1L21 7l-5-5L4 14Z',
+  video: 'm10 8 6 4-6 4ZM3 4h18v16H3Z',
+  music: 'M9 18V5l11-2v13M9 16H5a3 3 0 1 0 3 3m12-5h-4a3 3 0 1 0 3 3',
+  browsing: 'M3 5h18v15H3ZM3 9h18M7 7h.01M10 7h.01',
+  game: 'M7 8h10c4 0 5 12 2 12l-4-4H9l-4 4C2 20 3 8 7 8Zm0 3v4m-2-2h4m7-1h.01m2 2h.01',
+  ai: 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3 7h.01m4 0h.01m4 0h.01',
+  other: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5v4l3 2',
+  idle: 'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',
+};
 ---
 
 <article class="card card--mbti card--now" data-lang={locale} data-state="loading">
@@ -10,19 +23,24 @@ const locale = Astro.currentLocale === 'en' ? 'en' : 'zh';
 
   <div class="now-poster">
     <img class="now-img" alt="" loading="lazy" decoding="async" hidden />
-    <span class="now-emoji"></span>
+    <span class="now-symbol" aria-hidden="true">
+      {Object.entries(icons).map(([kind, path]) => (
+        <svg data-icon={kind} data-active="false" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d={path} /></svg>
+      ))}
+    </span>
   </div>
 
   <div class="now-text">
     <span class="now-state">
       <span class="now-dot"></span>
       <span class="now-verb"></span>
-      <span class="now-source"></span>
+      <canvas class="now-pulse-inline" data-tyndall-now-pulse aria-hidden="true"></canvas>
     </span>
     <p class="now-title"></p>
-    <span class="now-time"></span>
+    <div class="now-meta"><span class="now-source"></span><span class="now-time"></span></div>
   </div>
   <div class="now-music" hidden>
+    <img class="now-music-cover" alt="" decoding="async" referrerpolicy="no-referrer" hidden />
     <span class="now-music-icon" aria-hidden="true">♫</span>
     <div><span class="now-music-label">{locale === 'en' ? 'On repeat, right now' : '此刻，耳机里'}</span><p class="now-music-track"></p></div>
   </div>
@@ -30,7 +48,7 @@ const locale = Astro.currentLocale === 'en' ? 'en' : 'zh';
 
 <script>
   import { getNowSnapshot, type NowSnapshot } from '@utils/switch-presence';
-  import { gamePosters, appIcons, kindMeta, type NowKind } from '@data/now';
+  import { gamePosters, kindMeta, type NowKind } from '@data/now';
 
   let timer: ReturnType<typeof setInterval> | undefined;
   let controller: AbortController | undefined;
@@ -53,7 +71,7 @@ const locale = Astro.currentLocale === 'en' ? 'en' : 'zh';
       item: { kind, title: p.get('title') || p.get('game') || p.get('app') || '写作',
         source: p.get('source') || 'Obsidian', image: p.get('image') || undefined,
         startedAt: new Date(Date.now() - 23 * 60_000).toISOString() },
-      music: p.has('music') ? { state: 'playing', title: p.get('music') || 'A quiet afternoon', artist: 'Apple Music', album: '' } : null,
+      music: p.has('music') ? { state: 'playing', title: p.get('music') || 'A quiet afternoon', artist: 'Apple Music', album: '', image: p.get('musicImage') || undefined } : null,
     };
   }
 
@@ -77,7 +95,13 @@ const locale = Astro.currentLocale === 'en' ? 'en' : 'zh';
       if (expireTimer) clearTimeout(expireTimer);
       const en = root.dataset.lang === 'en';
       const img = root.querySelector<HTMLImageElement>('.now-img')!;
-      const emoji = root.querySelector<HTMLElement>('.now-emoji')!;
+      const symbol = root.querySelector<HTMLElement>('.now-symbol')!;
+      const showIcon = (kind: string) => {
+        symbol.hidden = false;
+        symbol.querySelectorAll<SVGElement>('[data-icon]').forEach(icon => {
+          icon.dataset.active = String(icon.dataset.icon === kind);
+        });
+      };
       const verb = root.querySelector<HTMLElement>('.now-verb')!;
       const source = root.querySelector<HTMLElement>('.now-source')!;
       const title = root.querySelector<HTMLElement>('.now-title')!;
@@ -85,14 +109,26 @@ const locale = Astro.currentLocale === 'en' ? 'en' : 'zh';
       const music = root.querySelector<HTMLElement>('.now-music')!;
       const item = snapshot.item;
       root.dataset.state = snapshot.state;
+      root.dataset.kind = item?.kind || 'idle';
       root.dataset.hasImage = 'false';
-      img.hidden = true; img.onerror = null; emoji.textContent = '';
+      img.hidden = true; img.onerror = null; symbol.hidden = true;
       root.onclick = null; root.style.cursor = '';
       music.hidden = !snapshot.music || item?.kind === 'music';
       root.querySelector<HTMLElement>('.now-music-track')!.textContent = snapshot.music
         ? `${snapshot.music.title} — ${snapshot.music.artist}` : '';
+      const musicCover = root.querySelector<HTMLImageElement>('.now-music-cover');
+      const musicIcon = root.querySelector<HTMLElement>('.now-music-icon');
+      if (musicCover && musicIcon) {
+        musicCover.hidden = true; musicCover.onerror = null; musicIcon.hidden = false;
+        if (snapshot.music?.image && !music.hidden) {
+          musicCover.referrerPolicy = 'no-referrer';
+          if (musicCover.getAttribute('src') !== snapshot.music.image) musicCover.src = snapshot.music.image;
+          musicCover.hidden = false; musicIcon.hidden = true;
+          musicCover.onerror = () => { musicCover.hidden = true; musicIcon.hidden = false; };
+        } else musicCover.removeAttribute('src');
+      }
       if (!item) {
-        emoji.textContent = '☾';
+        showIcon('idle');
         verb.textContent = en ? 'Away for a moment' : '暂时没有状态';
         source.textContent = '';
         title.textContent = en ? 'Somewhere beyond the screen.' : '此刻，生活在屏幕之外。';
@@ -101,15 +137,15 @@ const locale = Astro.currentLocale === 'en' ? 'en' : 'zh';
       }
       const meta = kindMeta[item.kind];
       verb.textContent = en ? meta.en : meta.zh;
-      source.textContent = item.source ? `· ${item.source}` : '';
-      title.textContent = item.kind === 'game' && item.title.includes('/') ? item.title.split('/')[0].trim() : item.title;
-      if (en && ['coding', 'vibe', 'writing', 'ai'].includes(item.kind)) title.textContent = item.source || meta.en;
+      source.textContent = item.source || '';
+      title.textContent = item.kind === 'game' && item.title.includes('/') ? item.title.split('/')[0].trim()
+        : item.kind === 'video' ? item.title.replace(/^(?:正在看|在看)\s*/u, '') : item.title;
+      if (['coding', 'vibe', 'writing', 'ai'].includes(item.kind) || title.textContent === verb.textContent || title.textContent === item.source) title.textContent = '';
       const started = Date.parse(item.startedAt || '');
       time.textContent = Number.isFinite(started)
         ? (en ? `For ${Math.max(1, Math.floor((Date.now() - started) / 60_000))} min` : `已持续 ${Math.max(1, Math.floor((Date.now() - started) / 60_000))} 分钟`)
         : (en ? 'Updated just now' : '刚刚同步');
-      const fallback = appIcons[item.title] || meta.icon;
-      emoji.textContent = fallback;
+      showIcon(item.kind);
       let poster = gamePosters[item.title] || item.image || '';
       if (!poster && item.kind === 'game') {
         if (!posters.has(item.title)) {
@@ -122,16 +158,18 @@ const locale = Astro.currentLocale === 'en' ? 'en' : 'zh';
       }
       if (generation !== current || !root.isConnected) return;
       if (poster) {
-        img.src = poster; img.alt = item.title; img.hidden = false; emoji.textContent = '';
+        img.referrerPolicy = 'no-referrer';
+        if (img.getAttribute?.('src') !== poster) img.src = poster;
+        img.alt = item.title; img.hidden = false; symbol.hidden = true;
         root.dataset.hasImage = item.kind === 'browsing' ? 'icon' : 'true';
-        img.onerror = () => { img.hidden = true; emoji.textContent = fallback; root.dataset.hasImage = 'false'; };
+        img.onerror = () => { img.hidden = true; showIcon(item.kind); root.dataset.hasImage = 'false'; };
       }
       if (snapshot.expiresAt) {
         const remaining = Date.parse(snapshot.expiresAt) - Date.now();
         expireTimer = setTimeout(() => {
           // Never leave a green live indicator on a suspended/background page.
           root.dataset.state = 'stale'; music.hidden = true; img.hidden = true;
-          root.dataset.hasImage = 'false'; emoji.textContent = '☾'; source.textContent = ''; time.textContent = '';
+          root.dataset.hasImage = 'false'; showIcon('idle'); source.textContent = ''; time.textContent = '';
           verb.textContent = en ? 'Away for a moment' : '暂时没有状态';
           title.textContent = en ? 'Somewhere beyond the screen.' : '此刻，生活在屏幕之外。';
         }, Math.max(0, remaining));
@@ -145,177 +183,154 @@ const locale = Astro.currentLocale === 'en' ? 'en' : 'zh';
   document.addEventListener('astro:page-load', start);
   document.addEventListener('astro:before-swap', stop);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void render(); });
+  // Ensure immediate boot on direct/HMR loads where astro:page-load has already fired
+  if (document.readyState !== 'loading') start();
 </script>
 
 <style>
-  .card--now {
+  .card.card--now {
     justify-content: flex-start;
     gap: 0;
-  }
-
-  .now-music {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    width: 100%;
-    margin-top: 0.9rem;
-    padding-top: 0.8rem;
-    border-top: 1px solid rgba(127, 127, 127, 0.2);
     min-width: 0;
+    height: auto;
+    padding: 1.5rem;
   }
-  .now-music[hidden] { display: none; }
-  .now-music > div { min-width: 0; }
-  .now-music-icon { font-size: 1.3rem; color: #559b83; }
-  .now-music-label { font-size: 0.62rem; color: var(--grey); letter-spacing: 0.08em; }
-  .now-music-track { margin: 0.18rem 0 0; font-size: 0.74rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
   .now-kicker {
-    margin: 0 0 0.85rem;
-    font-family: var(--font-sans);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+    margin: 0;
+    font: 600 0.7rem var(--font-sans);
+    letter-spacing: 0.18em;
     color: var(--grey);
-    opacity: 0.8;
   }
-
   .now-poster {
-    position: relative;
-    width: 100%;
-    flex: 1;
-    min-height: 130px;
-    border-radius: 16px;
-    overflow: hidden;
     display: grid;
     place-items: center;
-    background: rgba(127, 127, 127, 0.12);
-    box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.5);
+    flex: 1 0 auto;
+    min-height: 100px;
+    margin: 1.25rem 0;
+  }
+  .now-symbol {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border: 1px solid rgba(127, 127, 127, 0.2);
+    border-radius: 18px;
+    background: rgba(127, 127, 127, 0.06);
+    color: var(--text);
   }
   .now-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: none;
-  }
-  .now-img:not([hidden]) {
     display: block;
-  }
-  .now-emoji {
-    font-size: 2.8rem;
-    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.25));
-  }
-  .now-emoji:empty {
-    display: none;
-  }
-
-  /* No-poster states (app icon / idle / game without art): drop the big
-     empty box and show a centred rounded tile instead — either a resolved
-     icon image or the emoji fallback. */
-  .card--now[data-has-image='false'] .now-poster,
-  .card--now[data-has-image='icon'] .now-poster {
-    background: transparent;
-    box-shadow: none;
-    overflow: visible;
-    min-height: 0;
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 14px;
   }
   .card--now[data-has-image='icon'] .now-img {
-    width: 108px;
-    height: 108px;
-    object-fit: cover;
-    border-radius: 28px;
-    box-shadow:
-      0 16px 34px -14px rgba(0, 0, 0, 0.55),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
   }
-  .card--now[data-has-image='false'] .now-emoji {
-    width: 108px;
-    height: 108px;
-    display: grid;
-    place-items: center;
-    font-size: 3.4rem;
-    border-radius: 28px;
-    background:
-      radial-gradient(120% 120% at 50% 0%, rgba(162, 89, 236, 0.22), transparent 70%),
-      rgba(127, 127, 127, 0.12);
-    box-shadow:
-      0 16px 34px -14px rgba(0, 0, 0, 0.55),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  .card--now[data-kind='reading'] .now-img {
+    width: auto; max-width: 100%; object-fit: contain; border-radius: 4px;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.12);
   }
-
-  /* Quiet loading state before the client fills in data — no icon, just a
-     gently breathing poster box (avoids a placeholder-emoji flash). */
-  .card--now[data-state='loading'] .now-poster {
-    animation: now-breathe 1.3s ease-in-out infinite;
+  .card--now[data-kind='music'] .now-img { width: 160px; height: 160px; border-radius: 10px; }
+  .now-music-cover { width: 40px; height: 40px; flex: 0 0 40px; object-fit: cover; border-radius: 7px; }
+  [data-active="false"] { display: none; }
+  [hidden] { display: none !important; }
+  .now-pulse-inline {
+    display: none;
+    width: clamp(48px, 9vw, 96px);
+    height: 22px;
+    align-self: center;
+    margin-left: 0.35rem;
+    flex: 0 1 auto;
+    pointer-events: none;
   }
-  @keyframes now-breathe {
-    0%, 100% { opacity: 0.55; }
-    50% { opacity: 0.9; }
+  :global(html[data-tyndall-mode="2.0"]) .now-pulse-inline {
+    display: inline-block;
   }
-
-  .now-text {
-    margin-top: 0.9rem;
-  }
-
+  .now-text { flex-shrink: 0; min-width: 0; }
   .now-state {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.78rem;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+    min-width: 0;
+    max-width: 100%;
+    color: var(--text);
+    font-family: var(--font-serif);
+    font-size: clamp(1.15rem, 2.2vw, 1.5rem);
     font-weight: 600;
-    color: var(--grey);
+    line-height: 1.35;
   }
-  .card--now[data-state='live'] .now-verb {
-    color: #2ecc71;
-  }
-  .now-source {
-    color: var(--grey);
-    opacity: 0.75;
-    font-weight: 500;
-  }
-  .now-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #9aa0a6;
+  .now-verb {
+    white-space: nowrap;
     flex-shrink: 0;
   }
-  .card--now[data-state='live'] .now-dot {
-    background: #2ecc71;
-    animation: now-pulse 2s infinite;
+  .now-time {
+    white-space: nowrap;
   }
-  @keyframes now-pulse {
-    0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.5); }
-    70% { box-shadow: 0 0 0 7px rgba(46, 204, 113, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
+  .now-dot {
+    align-self: center;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--grey);
+    flex-shrink: 0;
   }
-
+  .card--now[data-state='live'] .now-dot { background: #2ecc71; }
   .now-title {
-    margin: 0.35rem 0 0.2rem;
-    font-family: var(--font-serif);
-    font-size: 1.02rem;
-    font-weight: 600;
-    line-height: 1.32;
+    margin: 0.5rem 0 0;
     color: var(--text);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .now-time {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
+  .now-title:empty, .now-source:empty, .now-time:empty { display: none; }
+  .now-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    margin-top: 0.65rem;
+    font: 400 0.72rem/1.6 var(--font-sans);
     color: var(--grey);
-    opacity: 0.85;
+    overflow-wrap: anywhere;
   }
-  .now-time:empty {
-    display: none;
+  .now-music {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 0.7rem;
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(127, 127, 127, 0.18);
+    min-width: 0;
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .card--now[data-state='live'] .now-dot,
-    .card--now[data-state='loading'] .now-poster {
-      animation: none;
-    }
+  .now-music > div { min-width: 0; }
+  .now-music-icon { font-size: 1.25rem; color: var(--grey); }
+  .now-music-label { font: 400 0.65rem/1.5 var(--font-sans); color: var(--grey); }
+  .now-music-track {
+    margin: 0.25rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 860px) {
+    .card.card--now { min-height: 280px; }
+    .now-poster { min-height: 64px; margin: 1rem 0; }
+  }
+  @media (max-width: 560px) {
+    .card.card--now { min-height: 0; padding: 1.25rem; }
+    .now-poster { justify-items: start; }
   }
 </style>

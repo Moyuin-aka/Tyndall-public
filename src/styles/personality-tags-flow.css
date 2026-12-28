@@ -653,6 +653,46 @@
     transform: rotate(-6deg) scale(1.05);
   }
 
+  /* ─── Direction Card (opens the CV modal) ───────────────── */
+  .card--direction .trait-copy {
+    max-width: 100%;
+  }
+
+  .card--direction:focus-within {
+    outline: 2px solid rgba(162, 89, 236, 0.6);
+    outline-offset: 3px;
+  }
+
+  .trait-cta {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: auto;
+    padding-top: 1rem;
+    font-size: 0.76rem;
+    letter-spacing: 0.01em;
+    color: rgba(255, 255, 255, 0.34);
+    transition:
+      color 0.25s ease,
+      transform 0.25s ease;
+  }
+
+  .trait-cta svg {
+    width: 0.82rem;
+    height: 0.82rem;
+    transition: transform 0.25s ease;
+  }
+
+  .card--direction:hover .trait-cta {
+    color: rgba(255, 255, 255, 0.74);
+  }
+
+  .card--direction:hover .trait-cta svg {
+    transform: translate(1px, -1px);
+  }
+
   /* ─── Hobby Card ────────────────────────────────────────── */
   .card--hobby {
     cursor: pointer;
@@ -783,7 +823,7 @@
   }
 
   .equip-logo-wrap {
-    width: 1.5rem;
+    width: 100%;
     height: 1.5rem;
     display: flex;
     align-items: center;
@@ -793,29 +833,15 @@
 
   .equip-logo {
     display: block;
-    width: 1.25rem;
-    height: 1.25rem;
-    object-fit: contain;
-    opacity: 0.72;
-    filter: grayscale(1) brightness(0) invert(1);
+    max-width: 100%;
+    color: #f4f2ff;
+    opacity: 0.76;
     transition: opacity 0.25s ease;
+    overflow: visible;
   }
 
   .equip-popover.is-open .equip-item:hover .equip-logo {
-    opacity: 0.92;
-  }
-
-  /* external-src logos (e.g. iconify) are already grey — skip invert */
-  .equip-logo--external {
-    filter: grayscale(1) opacity(0.72);
-  }
-
-  html.dark .equip-logo--external {
-    filter: grayscale(1) brightness(1.4) opacity(0.72);
-  }
-
-  html:not(.dark) .equip-logo--external {
-    filter: grayscale(1) opacity(0.48);
+    opacity: 0.96;
   }
 
   .equip-name {
@@ -1363,6 +1389,14 @@
     color: rgba(80, 50, 110, 0.58);
   }
 
+  html:not(.dark) .trait-cta {
+    color: rgba(80, 50, 110, 0.38);
+  }
+
+  html:not(.dark) .card--direction:hover .trait-cta {
+    color: rgba(80, 50, 110, 0.72);
+  }
+
   html:not(.dark) .card--hobby:hover .kicker {
     color: rgba(88, 92, 100, 0.66);
   }
@@ -1473,12 +1507,12 @@
   }
 
   html:not(.dark) .equip-logo {
-    filter: grayscale(1);
-    opacity: 0.44;
+    color: #1c1330;
+    opacity: 0.56;
   }
 
   html:not(.dark) .equip-popover.is-open .equip-item:hover .equip-logo {
-    opacity: 0.62;
+    opacity: 0.82;
   }
 
   html:not(.dark) .equip-name {
@@ -2012,27 +2046,128 @@
     border-color: rgba(80, 50, 110, 0.1);
   }
 
+  /* ─── CV Modal ─────────────────────────────────────────────── */
+  .cv-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .cv-modal.is-open {
+    display: flex;
+  }
+
+  .cv-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 9, 18, 0.52);
+    backdrop-filter: blur(10px) saturate(120%);
+    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    opacity: 0;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .cv-modal.is-open .cv-modal-backdrop {
+    opacity: 1;
+  }
+
+  .cv-modal-panel {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: min(1040px, calc(100vw - 3rem));
+    height: min(80vh, 760px);
+    height: min(80dvh, 760px);
+    overflow: hidden;
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background:
+      linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, transparent 50%),
+      rgba(14, 10, 28, 0.94);
+    box-shadow:
+      0 40px 90px -28px rgba(0, 0, 0, 0.8),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.88);
+    opacity: 0;
+    transform: scale(0.97) translateY(10px);
+    transition:
+      opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+  }
+
+  .cv-modal.is-open .cv-modal-panel {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  .cv-modal-chrome {
+    cursor: default;
+    padding: 0.85rem 1.1rem;
+  }
+
+  .cv-modal-panel .site-window-title {
+    font-size: 0.9rem;
+  }
+
+  .cv-modal-frame {
+    flex: 1;
+    min-height: 0;
+    background: #fff;
+  }
+
+  .cv-modal-frame .site-window-iframe {
+    width: 100%;
+    height: 100%;
+  }
+
+  html:not(.dark) .cv-modal-backdrop {
+    background: rgba(30, 15, 50, 0.2);
+  }
+
+  html:not(.dark) .cv-modal-panel {
+    border-color: rgba(80, 50, 110, 0.1);
+    background:
+      linear-gradient(155deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.72) 55%),
+      rgba(248, 244, 255, 0.96);
+    box-shadow:
+      0 32px 72px -24px rgba(80, 50, 120, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  @media (max-width: 640px) {
+    .cv-modal {
+      padding: 0.75rem;
+    }
+
+    .cv-modal-panel {
+      width: 100%;
+      height: min(88dvh, 760px);
+      border-radius: 18px;
+    }
+
+    .cv-modal-chrome {
+      padding: 0.72rem 0.8rem;
+    }
+  }
+
   /* ─── Reduced Motion ─────────────────────────────────────── */
   @media (prefers-reduced-motion: reduce) {
-    .card,
-    .card::after,
-    .mbti-img,
-    .bg-icon,
-    .viewer-corner,
+    /* Keep state changes readable without spatial motion. Disabling every
+       transition made the card faces and equipment popover switch abruptly. */
     .site-card-face,
-    .site-window-link,
-    .site-window-close,
+    .motto-face,
     .current-face,
-    .stack-link,
-    .stack-icon,
     .hobby-face,
-    .hobby-icon-cell,
-    .hobby-icon,
-    .equip-item,
-    .equip-logo,
-    .equip-popover {
-      transition: none !important;
-      transform: none !important;
+    .equip-popover,
+    .cv-modal-backdrop,
+    .cv-modal-panel {
+      transition: opacity 0.18s ease !important;
     }
 
     .card--mbti:hover .mbti-img {

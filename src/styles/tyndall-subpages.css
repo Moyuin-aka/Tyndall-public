@@ -1,0 +1,3238 @@
+/* ==========================================================================
+   Tyndall 2.0 — Site-Wide Open Hairline Editorial Styles for All Subpages
+   ZERO `backdrop-filter` anywhere.
+   ========================================================================== */
+
+html[data-tyndall-mode="2.0"] {
+  --hl-base: rgba(196, 184, 236, 0.15);
+  --hl-glow: rgba(220, 204, 255, 0.72);
+  --prism-violet: #bfa4ff;
+  --ctrl-border: rgba(255, 255, 255, 0.12);
+  --ctrl-border-hover: rgba(208, 188, 255, 0.44);
+  --ctrl-bg-hover: rgba(191, 164, 255, 0.11);
+  --ctrl-glow-hover: 0 4px 14px -4px rgba(162, 126, 246, 0.24);
+
+  /* Neutral Functional Panel & Overlay Surfaces (Zero gaudy purple tint, 98% opaque, ZERO backdrop-filter) */
+  --surface-panel: rgba(18, 18, 26, 0.98);
+  --surface-panel-border: rgba(255, 255, 255, 0.1);
+  --surface-code: rgba(18, 18, 26, 0.96);
+  --code-tint: rgba(255, 255, 255, 0.04);
+
+  --overlay-bg: rgba(18, 18, 26, 0.98);
+  --overlay-header-bg: rgba(7, 6, 21, 0.98);
+  --overlay-border: rgba(255, 255, 255, 0.1);
+  --overlay-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.82), 0 2px 10px -2px rgba(0, 0, 0, 0.56);
+  --header-bg: rgba(7, 6, 21, 0.98);
+  --header-border-color: rgba(255, 255, 255, 0.09);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) {
+  --hl-base: rgba(96, 94, 130, 0.16);
+  --hl-glow: rgba(124, 92, 230, 0.68);
+  --prism-violet: #7c5ce6;
+  --ctrl-border: rgba(0, 0, 0, 0.1);
+  --ctrl-border-hover: rgba(124, 92, 230, 0.38);
+  --ctrl-bg-hover: rgba(124, 92, 230, 0.08);
+  --ctrl-glow-hover: 0 4px 14px -4px rgba(124, 92, 230, 0.18);
+
+  --surface-panel: rgba(247, 246, 251, 0.98);
+  --surface-panel-border: rgba(0, 0, 0, 0.08);
+  --surface-code: rgba(247, 246, 251, 0.96);
+  --code-tint: rgba(247, 246, 251, 0.96);
+
+  --overlay-bg: rgba(247, 246, 251, 0.98);
+  --overlay-header-bg: rgba(250, 249, 253, 0.98);
+  --overlay-border: rgba(0, 0, 0, 0.08);
+  --overlay-shadow: 0 14px 36px -14px rgba(24, 16, 44, 0.16), 0 2px 10px -4px rgba(24, 16, 44, 0.08);
+  --header-bg: rgba(250, 249, 253, 0.98);
+  --header-border-color: rgba(0, 0, 0, 0.07);
+}
+
+/* Restrained optical text selection & keyboard focus discipline */
+html[data-tyndall-mode="2.0"] ::selection {
+  background: rgba(191, 164, 255, 0.24);
+  color: inherit;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) ::selection {
+  background: rgba(124, 92, 230, 0.18);
+  color: inherit;
+}
+
+html[data-tyndall-mode="2.0"] :is(a, button, input, textarea, select, summary):focus-visible {
+  outline: 1.5px solid var(--prism-violet);
+  outline-offset: 3px;
+}
+
+/* Inputs inside custom focus-within search rails delegate their focus ring to the wrapper */
+html[data-tyndall-mode="2.0"] :is(.archive-container .search-input, .notes-search input):focus-visible {
+  outline: none;
+}
+
+/* Header icon controls & dropdown strictly aligned to --radius-control (10px) */
+html[data-tyndall-mode="2.0"] body > header .controls :is(button, a),
+html[data-tyndall-mode="2.0"] body > header .menu-toggle {
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  background-color: transparent;
+  box-shadow: none;
+  transition:
+    color 0.22s ease,
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-tyndall-mode="2.0"].dark body > header .controls :is(button, a) {
+  background-color: transparent;
+  border-color: transparent;
+  color: rgba(244, 242, 255, 0.84);
+  box-shadow: none;
+}
+
+html[data-tyndall-mode="2.0"] body > header .controls :is(button, a):hover,
+html[data-tyndall-mode="2.0"] body > header .menu-toggle:hover,
+html[data-tyndall-mode="2.0"] body > header .lang-dropdown.is-open .dropdown-toggle {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background-color: var(--ctrl-bg-hover);
+  box-shadow: none;
+}
+
+html[data-tyndall-mode="2.0"] body > header .controls :is(button, a):active,
+html[data-tyndall-mode="2.0"] body > header .menu-toggle:active {
+  transform: scale(0.96);
+}
+
+html[data-tyndall-mode="2.0"] body > header .link:hover,
+html[data-tyndall-mode="2.0"] body > header .link.active,
+html[data-tyndall-mode="2.0"] body > header .brand:hover {
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] body > header .link::after {
+  background-color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] body > header .more-toggle {
+  position: relative;
+  opacity: 0.85;
+  padding: 0 0.45rem;
+  transition: color 0.22s ease, opacity 0.22s ease;
+}
+
+html[data-tyndall-mode="2.0"] body > header .more-toggle::after {
+  content: "";
+  position: absolute;
+  left: 0.45rem;
+  right: 0.45rem;
+  bottom: 0;
+  height: 1px;
+  background-color: var(--prism-violet);
+  transform: scaleX(0);
+  transition: transform 0.22s ease;
+}
+
+html[data-tyndall-mode="2.0"] body > header .more-toggle:hover,
+html[data-tyndall-mode="2.0"] body > header .nav-more-dropdown.is-open .more-toggle,
+html[data-tyndall-mode="2.0"] body > header .nav-more-dropdown.has-active .more-toggle {
+  color: var(--prism-violet);
+  opacity: 1;
+}
+
+html[data-tyndall-mode="2.0"] body > header .nav-more-dropdown.has-active .more-toggle::after,
+html[data-tyndall-mode="2.0"] body > header .nav-more-dropdown.is-open .more-toggle::after {
+  transform: scaleX(1);
+}
+
+html[data-tyndall-mode="2.0"] body > header .more-menu {
+  border-radius: var(--radius-control);
+  padding: 0.375rem;
+}
+
+html[data-tyndall-mode="2.0"] body > header .lang-dropdown .dropdown-menu {
+  padding: 0.375rem;
+}
+
+html[data-tyndall-mode="2.0"] body > header .more-item,
+html[data-tyndall-mode="2.0"] body > header .lang-dropdown .dropdown-item {
+  border-radius: 7px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html[data-tyndall-mode="2.0"] body > header .more-item:hover,
+html[data-tyndall-mode="2.0"] body > header .lang-dropdown a.dropdown-item:hover {
+  background-color: var(--ctrl-bg-hover);
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] body > header .more-item.is-active .active-indicator,
+html[data-tyndall-mode="2.0"] body > header .lang-dropdown .is-active .active-indicator {
+  background-color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] body > header .more-item.is-active,
+html[data-tyndall-mode="2.0"] body > header .lang-dropdown .is-active {
+  color: var(--prism-violet);
+}
+
+/* Seamless Open-Hairline Footer in Tyndall 2.0 */
+html[data-tyndall-mode="2.0"] .site-content-shell > footer {
+  position: relative;
+  margin-top: 0;
+  padding: 1.85rem 1.25rem;
+  background-color: transparent !important;
+  border-top: none !important;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell > footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: max(1.25rem, calc(50% - 640px));
+  right: max(1.25rem, calc(50% - 640px));
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 12%, var(--hl-base) 88%, transparent 100%);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell > footer .copyright {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell > footer .powered-by {
+  font-size: 0.82rem;
+  opacity: 0.82;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell > footer .link:hover {
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell > footer .tyndall-link:hover .tyndall-icon {
+  color: var(--prism-violet);
+  filter: none;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell > footer .control-btn {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--ctrl-border);
+  background: transparent;
+  color: var(--grey);
+  transition:
+    color 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    box-shadow 0.22s ease,
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell > footer .control-btn:hover {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background-color: var(--ctrl-bg-hover);
+  box-shadow: var(--ctrl-glow-hover);
+  transform: translateY(-1px);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell > footer .control-btn:active {
+  transform: scale(0.96);
+}
+
+/* Global site content sits crisply above the persistent z-index: 0 canvas */
+.site-content-shell {
+  position: relative;
+  z-index: 1;
+  overflow-x: clip;
+}
+
+/* Zero backdrop-filter performance discipline across ALL floating/sticky overlays in 2.0 */
+html[data-tyndall-mode="2.0"] body > header,
+html[data-tyndall-mode="2.0"] body > header.header-floating.header-active,
+html[data-tyndall-mode="2.0"] .more-menu,
+html[data-tyndall-mode="2.0"] .lang-dropdown .dropdown-menu,
+html[data-tyndall-mode="2.0"] .mobile-dropdown,
+html[data-tyndall-mode="2.0"] .am-modal,
+html[data-tyndall-mode="2.0"] .cv-modal-backdrop,
+html[data-tyndall-mode="2.0"] .equip-popover,
+html[data-tyndall-mode="2.0"] footer,
+html[data-tyndall-mode="2.0"] .service-status {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Sticky Site Navbar ONLY (`body > header` — never match page hero `<header>` elements!) */
+html[data-tyndall-mode="2.0"] body > header:not(.header-floating),
+html[data-tyndall-mode="2.0"] body > header.header-floating.header-active {
+  background-color: var(--overlay-header-bg) !important;
+  border-bottom: 1px solid var(--header-border-color) !important;
+}
+
+html[data-tyndall-mode="2.0"] body > header:not(.header-floating)::after,
+html[data-tyndall-mode="2.0"] body > header.header-floating.header-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 12px;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--overlay-header-bg) 0%, transparent 100%);
+  transition: opacity 0.25s ease;
+}
+
+html[data-tyndall-mode="2.0"] body > header.header-hidden::after {
+  opacity: 0;
+}
+
+/* Header dropdowns & mobile drawer: 98% solid opaque + 10px control radius */
+html[data-tyndall-mode="2.0"] body > header .more-menu,
+html[data-tyndall-mode="2.0"] body > header .lang-dropdown .dropdown-menu {
+  background: var(--overlay-bg) !important;
+  border: 1px solid var(--overlay-border) !important;
+  border-radius: var(--radius-control) !important;
+  box-shadow: var(--overlay-shadow) !important;
+}
+
+html[data-tyndall-mode="2.0"] .mobile-dropdown {
+  background: var(--overlay-bg) !important;
+  border-bottom: 1px solid var(--overlay-border) !important;
+  box-shadow: var(--overlay-shadow) !important;
+}
+
+/* Modals & popovers: solid opaque scrims/surfaces, zero backdrop-filter */
+html[data-tyndall-mode="2.0"] .am-modal,
+html[data-tyndall-mode="2.0"] .cv-modal-backdrop {
+  background: rgba(7, 6, 21, 0.86) !important;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .am-modal,
+html[data-tyndall-mode="2.0"]:not(.dark) .cv-modal-backdrop {
+  background: rgba(24, 18, 42, 0.62) !important;
+}
+
+html[data-tyndall-mode="2.0"] .cv-modal-panel {
+  background: var(--overlay-bg) !important;
+  border: 1px solid var(--overlay-border) !important;
+  border-radius: var(--radius-control) !important;
+  box-shadow: var(--overlay-shadow) !important;
+}
+
+html[data-tyndall-mode="2.0"] .equip-popover {
+  background: var(--overlay-bg) !important;
+  border: 1px solid var(--overlay-border) !important;
+  border-radius: var(--radius-control) !important;
+  box-shadow: var(--overlay-shadow) !important;
+}
+
+/* ── Unified Subpage Header Paradigm ─────────────────────────────────────── */
+html[data-tyndall-mode="2.0"] .blog-hero,
+html[data-tyndall-mode="2.0"] .friends-hero,
+html[data-tyndall-mode="2.0"] .lab-container .hero-section,
+html[data-tyndall-mode="2.0"] .memos-hero {
+  text-align: left;
+  margin-bottom: 2.25rem;
+  position: relative;
+}
+
+/* Kill legacy short purple underline bars */
+html[data-tyndall-mode="2.0"] .friends-hero::after,
+html[data-tyndall-mode="2.0"] .lab-container .hero-section::after,
+html[data-tyndall-mode="2.0"] .memos-hero::after {
+  display: none !important;
+  content: none !important;
+}
+
+html[data-tyndall-mode="2.0"] .blog-hero-subtitle,
+html[data-tyndall-mode="2.0"] .friends-hero-subtitle,
+html[data-tyndall-mode="2.0"] .lab-container .hero-subtitle,
+html[data-tyndall-mode="2.0"] .memos-hero-subtitle,
+html[data-tyndall-mode="2.0"] .roll .intro-inner .kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--grey);
+  opacity: 0.82;
+  margin: 0 0 0.65rem;
+}
+
+html[data-tyndall-mode="2.0"] .blog-hero-slogan,
+html[data-tyndall-mode="2.0"] .friends-hero-title,
+html[data-tyndall-mode="2.0"] .lab-container .hero-slogan,
+html[data-tyndall-mode="2.0"] .memos-hero-slogan,
+html[data-tyndall-mode="2.0"] .roll .intro-inner .title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.15rem, 4.1vw, 3.05rem);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  line-height: 1.22;
+  color: var(--text);
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: currentColor !important;
+  margin: 0;
+}
+
+/* ==========================================================================
+   1. /blog/ — Boxless Optical Index Stream & Baseline-Aligned Archive Action
+   ========================================================================== */
+html[data-tyndall-mode="2.0"] .blog-list-container {
+  max-width: 920px;
+  margin: 6rem auto 0;
+  padding: 0 28px clamp(7rem, 12vh, 9.5rem);
+}
+
+html[data-tyndall-mode="2.0"] .blog-list-container .blog-hero,
+html[data-tyndall-mode="2.0"] .notebook-library .blog-hero,
+html[data-tyndall-mode="2.0"] .travel-page .blog-hero {
+  margin-bottom: 0.75rem;
+}
+
+html[data-tyndall-mode="2.0"] .blog-list-container .blog-hero-row,
+html[data-tyndall-mode="2.0"] .notebook-library .blog-hero-row,
+html[data-tyndall-mode="2.0"] .travel-page .blog-hero-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem 2rem;
+}
+
+html[data-tyndall-mode="2.0"] .blog-list-container .blog-hero-titles,
+html[data-tyndall-mode="2.0"] .notebook-library .blog-hero-titles,
+html[data-tyndall-mode="2.0"] .travel-page .blog-hero-titles {
+  min-width: 0;
+}
+
+html[data-tyndall-mode="2.0"] .blog-list-container .tyndall-string-divider--hero,
+html[data-tyndall-mode="2.0"] .notebook-library .tyndall-string-divider--hero,
+html[data-tyndall-mode="2.0"] .travel-page .tyndall-string-divider--hero {
+  margin-top: 0.85rem;
+}
+
+/* Hide legacy verbose archive banner in 2.0 (replaced by baseline-aligned optical action above string) */
+html[data-tyndall-mode="2.0"] .blog-list-container .archive-tip {
+  display: none;
+}
+
+html[data-tyndall-mode="2.0"] .hero-optical-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  flex-shrink: 0;
+  padding-bottom: 4px;
+  text-decoration: none;
+  color: var(--grey);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  transition: color 0.28s ease;
+}
+
+html[data-tyndall-mode="2.0"] .hero-optical-action::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--prism-violet);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"] .hero-action-dot {
+  width: 4px;
+  height: 4px;
+  background: var(--prism-violet);
+  transform: rotate(45deg);
+  opacity: 0.65;
+  transition: opacity 0.25s ease, transform 0.32s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"] .hero-action-label {
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+html[data-tyndall-mode="2.0"] .hero-action-sub {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  opacity: 0.6;
+}
+
+html[data-tyndall-mode="2.0"] .hero-action-arrow {
+  display: inline-block;
+  font-size: 0.85em;
+  transition: transform 0.36s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"] .hero-optical-action:hover {
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .hero-optical-action:hover::after {
+  transform: scaleX(1);
+}
+
+html[data-tyndall-mode="2.0"] .hero-optical-action:hover .hero-action-dot {
+  opacity: 1;
+  transform: rotate(135deg) scale(1.15);
+}
+
+html[data-tyndall-mode="2.0"] .hero-optical-action:hover .hero-action-arrow {
+  transform: translate3d(2px, -2px, 0);
+}
+
+html[data-tyndall-mode="2.0"] .blog-posts-section .blog-post-item {
+  --edge-x: 50%;
+  --focus-alpha: 0;
+  position: relative;
+  margin-bottom: 0;
+  padding: 2rem 0;
+  border-bottom: none;
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"] .blog-posts-section .blog-post-item:first-child {
+  padding-top: 1.25rem;
+}
+
+@media (max-width: 680px) {
+  html[data-tyndall-mode="2.0"] .blog-list-container .blog-hero-row,
+  html[data-tyndall-mode="2.0"] .notebook-library .blog-hero-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.9rem;
+  }
+}
+
+html[data-tyndall-mode="2.0"] .blog-posts-section .blog-post-item::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background:
+    radial-gradient(180px 14px at var(--edge-x, 50%) 50%, var(--hl-glow) 0%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, var(--hl-base) 10%, var(--hl-base) 90%, transparent 100%);
+  opacity: calc(0.75 + var(--focus-alpha, 0) * 0.25);
+}
+
+html[data-tyndall-mode="2.0"] .blog-posts-section.has-focus .blog-post-item:not(.is-focused) {
+  opacity: 0.85;
+}
+
+html[data-tyndall-mode="2.0"] .blog-posts-section .blog-post-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.38rem, 2.2vw, 1.65rem);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1.25, 0.36, 1),
+    color 0.25s ease;
+}
+
+html[data-tyndall-mode="2.0"] .blog-posts-section .blog-post-item:hover .blog-post-title {
+  transform: translate3d(4px, 0, 0);
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .blog-posts-section .blog-post-summary {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  line-height: 1.72;
+  opacity: 0.84;
+  margin: 0.55rem 0 1rem;
+  max-width: 66ch;
+}
+
+/* Replace solid purple badge pill with crisp Iris-Violet 1px vertical optical tick */
+html[data-tyndall-mode="2.0"] .blog-posts-section .category-badge {
+  background: transparent;
+  border: none;
+  border-left: 1.5px solid var(--prism-violet);
+  border-radius: 0;
+  padding: 0 0 0 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--prism-violet);
+  transform: none;
+}
+
+html[data-tyndall-mode="2.0"] .blog-posts-section .category-badge:hover {
+  background: transparent;
+  opacity: 0.8;
+  transform: none;
+}
+
+html[data-tyndall-mode="2.0"] .blog-posts-section .blog-post-date {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.82;
+}
+
+html[data-tyndall-mode="2.0"] .blog-posts-section .language-badge {
+  background: transparent;
+  border: 1px solid var(--hl-base);
+  border-radius: var(--radius-pill);
+  padding: 0.14rem 0.52rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--grey);
+}
+
+html[data-tyndall-mode="2.0"] .blog-list-container .pagination {
+  border-top: none;
+  margin-top: 3.5rem;
+}
+
+/* Tier 1 — Pagination controls unified with Hero social icons (--radius-control: 10px) */
+html[data-tyndall-mode="2.0"] .blog-list-container .pagination-btn,
+html[data-tyndall-mode="2.0"] .blog-list-container .pagination-number {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--ctrl-border);
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--grey);
+  transition:
+    color 0.24s ease,
+    border-color 0.24s ease,
+    background-color 0.24s ease,
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.24s ease;
+}
+
+html[data-tyndall-mode="2.0"] .blog-list-container .pagination-btn:hover,
+html[data-tyndall-mode="2.0"] .blog-list-container .pagination-number:hover {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background: var(--ctrl-bg-hover);
+  box-shadow: var(--ctrl-glow-hover);
+  transform: translateY(-2px);
+}
+
+html[data-tyndall-mode="2.0"] .blog-list-container .pagination-number.active {
+  border-color: var(--ctrl-border-hover);
+  color: var(--prism-violet);
+  background: var(--ctrl-bg-hover);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   2. /friends/ — 4-Column Open Crosshair Hairline Matrix & Sliding Filter
+   ========================================================================== */
+html[data-tyndall-mode="2.0"] .friends-container {
+  max-width: 1080px;
+  margin: 6rem auto 0;
+  padding: 0 28px clamp(7rem, 12vh, 9.5rem);
+}
+
+/* Co-linear optical filter tabs + 1px spring-sliding indicator */
+html[data-tyndall-mode="2.0"] .friends-container .filter-nav {
+  position: relative;
+  justify-content: flex-start;
+  gap: 1.75rem;
+  margin: 0 0 3rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--hl-base);
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .filter-pill {
+  padding: 0.25rem 0.1rem;
+  border: none;
+  border-radius: 0;
+  background: transparent !important;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: var(--grey);
+  opacity: 0.72;
+  transition: color 0.25s ease, opacity 0.25s ease;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .filter-pill:hover,
+html[data-tyndall-mode="2.0"] .friends-container .filter-pill.active {
+  color: var(--text);
+  opacity: 1;
+  font-weight: 500;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .filter-optical-indicator {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: var(--prism-violet);
+  pointer-events: none;
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1.18, 0.36, 1),
+    width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 4-column boxless open crosshair matrix */
+html[data-tyndall-mode="2.0"] .friends-container .friends-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 4.5rem;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .friend-card {
+  --edge-x: 50%;
+  --edge-y: 50%;
+  --focus-alpha: 0;
+  align-items: flex-start;
+  text-align: left;
+  padding: 2rem 1.55rem 1.85rem;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: visible;
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .friend-card:hover {
+  transform: none;
+}
+
+/* Hairline cell separator with 180px spotlight chase + optical `+` crosshair at cell intersections */
+html[data-tyndall-mode="2.0"] .friends-container .friend-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(180px 12px at var(--edge-x, 50%) 100%, var(--hl-glow) 0%, transparent 100%) left bottom / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent 0%, var(--hl-base) 14%, var(--hl-base) 86%, transparent 100%) left bottom / 100% 1px no-repeat,
+    radial-gradient(12px 180px at 100% var(--edge-y, 50%), var(--hl-glow) 0%, transparent 100%) right top / 1px 100% no-repeat,
+    linear-gradient(180deg, transparent 0%, var(--hl-base) 14%, var(--hl-base) 86%, transparent 100%) right top / 1px 100% no-repeat;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .friend-card::after {
+  content: "+";
+  position: absolute;
+  right: -4px;
+  bottom: -7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--prism-violet);
+  opacity: calc(0.26 + var(--focus-alpha, 0) * 0.54);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .friends-grid.has-focus .friend-card:not(.is-focused) {
+  opacity: 0.85;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .card-avatar {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 1.05rem;
+  background: transparent;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+  box-shadow: 0 0 0 1px var(--hl-base);
+  transition: box-shadow 0.32s ease, transform 0.35s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .friend-card:hover .card-avatar {
+  box-shadow:
+    0 0 0 1px var(--prism-violet),
+    0 0 0 5px rgba(124, 92, 230, 0.12);
+  transform: translateY(-2px);
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .friend-card:hover .card-avatar img,
+html[data-tyndall-mode="2.0"] .friends-container .friend-card:hover .avatar-letter {
+  transform: none;
+  box-shadow: none;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .card-name {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 500;
+  margin: 0 0 0.35rem;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .card-desc {
+  font-size: 0.84rem;
+  line-height: 1.58;
+  opacity: 0.84;
+  margin: 0 0 0.75rem;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .card-url {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  opacity: 0.72;
+}
+
+/* ── /friends/ Bottom "Add Friend Link" — Open Hairline Editorial (Zero Nested Boxes) ── */
+html[data-tyndall-mode="2.0"] .friends-container .apply-section {
+  position: relative;
+  border-top: none;
+  padding-top: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .apply-section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 14%, var(--hl-base) 86%, transparent 100%);
+}
+
+/* Compact crisp control trigger aligned to --radius-control (10px) */
+html[data-tyndall-mode="2.0"] .friends-container .apply-toggle {
+  width: auto;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0 1rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--ctrl-border);
+  background: transparent;
+  color: var(--grey);
+  font-family: var(--font-control);
+  font-size: 0.84rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  transition:
+    color 0.24s ease,
+    border-color 0.24s ease,
+    background-color 0.24s ease,
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.24s ease;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .apply-toggle .toggle-icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.75;
+  opacity: 0.82;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .apply-toggle:hover,
+html[data-tyndall-mode="2.0"] .friends-container .apply-toggle[aria-expanded="true"] {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background: var(--ctrl-bg-hover);
+  box-shadow: var(--ctrl-glow-hover);
+  transform: translateY(-1px);
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .apply-panel {
+  width: min(100%, 660px);
+  margin: 0 auto;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .apply-panel.open {
+  max-height: 760px;
+  padding-top: 1.75rem;
+}
+
+/* 1. Site owner preview row: completely boxless over tapered fading bottom hairline */
+html[data-tyndall-mode="2.0"] .friends-container .my-card {
+  position: relative;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0.5rem 0.25rem 1.6rem;
+  margin: 0 0 1.65rem;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .my-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 12%, var(--hl-base) 88%, transparent 100%);
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .my-card-avatar {
+  border: none;
+  box-shadow: 0 0 0 1px var(--hl-base);
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .my-card-url {
+  color: var(--prism-violet);
+  opacity: 0.88;
+}
+
+/* 2. JSON config functional code block: complete closed 1px hairline border + 10px radius + neutral surface */
+html[data-tyndall-mode="2.0"] .friends-container .info-code {
+  position: relative;
+  margin: 0 0 1.5rem;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .info-code pre {
+  background: var(--surface-code) !important;
+  border: 1px solid var(--surface-panel-border) !important;
+  border-radius: var(--radius-control) !important;
+  box-shadow: none !important;
+  padding: 1.25rem 3.5rem 1.25rem 1.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.78;
+}
+
+/* Top-right Copy button strictly aligned to --radius-control (10px) */
+html[data-tyndall-mode="2.0"] .friends-container .info-code .copy-btn {
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--ctrl-border);
+  background: transparent;
+  color: var(--grey);
+  transition:
+    color 0.24s ease,
+    border-color 0.24s ease,
+    background-color 0.24s ease,
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.24s ease;
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .info-code .copy-btn:hover {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background: var(--ctrl-bg-hover);
+  box-shadow: var(--ctrl-glow-hover);
+  transform: translateY(-1px);
+}
+
+html[data-tyndall-mode="2.0"] .friends-container .info-code .copy-btn.copied {
+  color: #34c759;
+  border-color: rgba(52, 199, 89, 0.45);
+  background: rgba(52, 199, 89, 0.1);
+}
+
+/* 3. Bottom exchange notice: clean centered bare typography, zero enclosing box */
+html[data-tyndall-mode="2.0"] .friends-container .apply-tip {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0.4rem 0.5rem 0;
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.78;
+}
+
+/* ==========================================================================
+   3. /notes/ — 2-Column Open Optical Archive Grid (Pure Monochrome Silver/Violet)
+   ========================================================================== */
+html[data-tyndall-mode="2.0"] .notebook-library {
+  max-width: 960px;
+  margin: 6rem auto 0;
+  padding: 0 28px clamp(7rem, 12vh, 9.5rem);
+}
+
+html[data-tyndall-mode="2.0"] .notebook-library .archive-matrix {
+  --line-base: var(--hl-base);
+  --line-accent: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .notebook-library .notebook-contents {
+  background: transparent;
+  border-top-color: var(--hl-base);
+}
+
+/* ==========================================================================
+   4. /travel/ — Edge-Fitted 3D Optical Photo Frame Rig & Anchored EXIF Plate
+   ========================================================================== */
+html[data-tyndall-mode="2.0"] .travel-page .roll .screen.entry {
+  border-top: none;
+  position: relative;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .roll .screen.entry + .screen.entry::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 5%;
+  right: 5%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 14%, var(--hl-base) 86%, transparent 100%);
+  pointer-events: none;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .roll .grid {
+  --stage-w: min(760px, calc(100% - 116px), 78vw);
+  --stage-h: min(490px, 52vh);
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(1.45rem, 2.8vh, 2.1rem);
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .roll .screen.is-first .grid {
+  --stage-h: min(440px, 46vh);
+}
+
+/* Landscape tablets / short laptop viewports: keep photo, EXIF bar, and trip title visible in one snap screen */
+@media (max-height: 820px) and (min-width: 769px) {
+  html[data-tyndall-mode="2.0"] .travel-page .roll .screen.entry {
+    padding-top: 1rem;
+    padding-bottom: 1.25rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .roll .grid {
+    --stage-h: min(440px, 46dvh);
+    gap: 1.05rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .roll .screen.is-first .grid {
+    --stage-h: min(360px, 38dvh);
+    margin-top: 0.75rem;
+  }
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel {
+  --frame-pad: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  position: relative;
+  width: 100%;
+}
+
+/* Hide legacy horizontal scroll-snap rail in 2.0 (retained as canonical DOM source & 1.0 fallback) */
+html[data-tyndall-mode="2.0"] .travel-page .carousel > .viewport {
+  display: none !important;
+}
+
+/* 1. Invisible 3D Perspective Stage Envelope (zero outer box — frame hugs photo edges!) */
+html[data-tyndall-mode="2.0"] .travel-page .carousel .travel-viewport {
+  position: relative;
+  width: var(--stage-w);
+  height: var(--stage-h);
+  margin: 0 auto;
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+  touch-action: pan-y;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  contain: layout style;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .travel-viewport[data-interactive="true"] {
+  cursor: grab;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .travel-viewport .photo-frame {
+  cursor: zoom-in;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .travel-viewport.is-dragging,
+html[data-tyndall-mode="2.0"] .travel-page .carousel .travel-viewport.is-dragging .photo-frame {
+  cursor: grabbing;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .travel-viewport:focus-visible {
+  outline: 1.5px solid var(--prism-violet);
+  outline-offset: 8px;
+}
+
+/* 2. Single 3D Optical Turntable Rig (GPU-composited ±90deg rotation) */
+html[data-tyndall-mode="2.0"] .travel-page .carousel .travel-cube-rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* 3. Transparent 3D Positioning Planes (no outer square box!) */
+html[data-tyndall-mode="2.0"] .travel-page .carousel .cube-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  pointer-events: none;
+  contain: layout style;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .cube-face-slot {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+/* 4. Edge-Fitted Optical Picture Frame (hugs each photo's exact perimeter; zero repaint during 3D rotation) */
+html[data-tyndall-mode="2.0"] .travel-page .carousel .photo-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--frame-pad);
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 2px;
+  pointer-events: auto;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translateZ(0);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(176, 152, 255, 0.032) 38%,
+    rgba(10, 9, 20, 0.24) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 12px 26px -14px rgba(0, 0, 0, 0.65);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .travel-page .carousel .photo-frame {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(130, 102, 232, 0.045) 45%,
+    rgba(232, 228, 246, 0.44) 100%
+  );
+  border: 1px solid rgba(28, 22, 54, 0.17);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.7),
+    0 12px 24px -14px rgba(28, 20, 52, 0.22);
+}
+
+/* Crisp 7px optical picture-frame corner ticks seated neatly inside the photo-edge bevel */
+html[data-tyndall-mode="2.0"] .travel-page .carousel .photo-frame::before,
+html[data-tyndall-mode="2.0"] .travel-page .carousel .photo-frame::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .photo-frame::before {
+  background:
+    linear-gradient(var(--prism-violet), var(--prism-violet)) left top / 7px 1px no-repeat,
+    linear-gradient(var(--prism-violet), var(--prism-violet)) left top / 1px 7px no-repeat,
+    linear-gradient(var(--prism-violet), var(--prism-violet)) right bottom / 7px 1px no-repeat,
+    linear-gradient(var(--prism-violet), var(--prism-violet)) right bottom / 1px 7px no-repeat;
+  opacity: 0.65;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .photo-frame::after {
+  background:
+    linear-gradient(var(--prism-violet), var(--prism-violet)) right top / 7px 1px no-repeat,
+    linear-gradient(var(--prism-violet), var(--prism-violet)) right top / 1px 7px no-repeat,
+    linear-gradient(var(--prism-violet), var(--prism-violet)) left bottom / 7px 1px no-repeat,
+    linear-gradient(var(--prism-violet), var(--prism-violet)) left bottom / 1px 7px no-repeat;
+  opacity: 0.65;
+}
+
+/* Inner photograph seated flush inside its fitted frame bezel (square edge avoids preserve-3d clip mask overhead) */
+html[data-tyndall-mode="2.0"] .travel-page .carousel .photo-frame .photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-sizing: border-box;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .travel-page .carousel .photo-frame .photo {
+  border-color: rgba(24, 18, 44, 0.11);
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .photo-frame .img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 0;
+  border: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* Directional Backlight Shading Veil scoped strictly inside each photo (compositor-only opacity) */
+html[data-tyndall-mode="2.0"] .travel-page .carousel .photo-frame .photo-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: #04030c;
+  opacity: 0;
+  will-change: opacity;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .travel-page .carousel .photo-frame .photo-shade {
+  background: #1b1630;
+}
+
+/* Specular glass reflection sweep strictly across the photo-edge frame during rotation (compositor-only opacity) */
+html[data-tyndall-mode="2.0"] .travel-page .carousel .photo-frame .frame-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(196, 178, 255, 0.09) 32%,
+    transparent 58%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  opacity: 0;
+  will-change: opacity;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .travel-page .carousel .photo-frame .frame-sheen {
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(124, 92, 230, 0.08) 36%,
+    transparent 62%,
+    rgba(255, 255, 255, 0.36) 100%
+  );
+}
+
+/* Anchored Precision Optical EXIF Nameplate beneath stage (layout-contained, ZERO jump!) */
+html[data-tyndall-mode="2.0"] .travel-page .carousel .prism-exif-bar {
+  position: relative;
+  width: min(100%, var(--stage-w));
+  padding: 0.72rem 0.15rem 0;
+  min-height: 2.15rem;
+  box-sizing: border-box;
+  overflow: hidden;
+  contain: layout style;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .prism-exif-bar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 10%, var(--hl-base) 90%, transparent 100%);
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .prism-exif-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  color: var(--grey);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .prism-exif-left {
+  min-width: 0;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .prism-exif-right {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-left: auto;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .exif-model {
+  color: var(--text);
+  opacity: 0.86;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .exif-params {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin-left: 0;
+  opacity: 0.84;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .exif-params span + span::before {
+  content: " · ";
+  opacity: 0.45;
+  margin: 0 0.25rem;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .prism-counter {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: var(--prism-violet);
+  opacity: 0.88;
+  padding-left: 0.65rem;
+  border-left: 1px solid var(--hl-base);
+}
+
+/* Precision Optical Nav Arrows (< / >) strictly aligned to --radius-control (10px), locked at stage midpoint */
+html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.prev,
+html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.next {
+  position: absolute;
+  top: calc(var(--stage-h) * 0.5);
+  bottom: auto;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
+  align-items: center;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--ctrl-border);
+  background: var(--overlay-bg);
+  color: var(--text);
+  opacity: 0.72;
+  transform: translateY(-50%);
+  z-index: 6;
+  transition:
+    opacity 0.24s ease,
+    color 0.24s ease,
+    border-color 0.24s ease,
+    background-color 0.24s ease,
+    transform 0.26s cubic-bezier(0.22, 1.25, 0.36, 1),
+    box-shadow 0.24s ease;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.prev {
+  left: max(0px, calc(50% - var(--stage-w) * 0.5 - 52px));
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.next {
+  right: max(0px, calc(50% - var(--stage-w) * 0.5 - 52px));
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel:hover .nav.prev,
+html[data-tyndall-mode="2.0"] .travel-page .carousel:hover .nav.next,
+html[data-tyndall-mode="2.0"] .travel-page .carousel .nav:focus-visible {
+  opacity: 1;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.prev:hover {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background: var(--overlay-bg);
+  box-shadow: var(--ctrl-glow-hover);
+  transform: translateY(-50%) translateX(-2px);
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.next:hover {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background: var(--overlay-bg);
+  box-shadow: var(--ctrl-glow-hover);
+  transform: translateY(-50%) translateX(2px);
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .carousel .nav svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.75;
+  filter: none;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .roll .meta {
+  width: 100%;
+  max-width: var(--stage-w);
+  height: auto !important;
+  gap: 0.85rem;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .roll .meta-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+html[data-tyndall-mode="2.0"] .travel-page .roll .meta-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.65rem, 2.6vw, 2.2rem);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+@media (max-width: 960px) {
+  html[data-tyndall-mode="2.0"] .travel-page .roll .grid {
+    --stage-w: min(86vw, 620px);
+    --stage-h: min(54dvh, 460px);
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel {
+    --frame-pad: 9px;
+    gap: 1rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.prev {
+    left: 0;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.next {
+    right: 0;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.prev,
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.next {
+    width: 34px;
+    height: 34px;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .roll .meta {
+    gap: 0.7rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .roll .meta-title {
+    font-size: clamp(1.5rem, 5.5vw, 1.9rem);
+  }
+}
+
+@media (max-width: 640px) {
+  html[data-tyndall-mode="2.0"] .travel-page .roll .grid {
+    --stage-w: 100%;
+    --stage-h: min(52dvh, 400px);
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel {
+    --frame-pad: 7px;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.prev,
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.next {
+    width: 32px;
+    height: 32px;
+    opacity: 0.78;
+    background: rgba(14, 14, 22, 0.72);
+  }
+
+  html[data-tyndall-mode="2.0"]:not(.dark) .travel-page .carousel .nav.prev,
+  html[data-tyndall-mode="2.0"]:not(.dark) .travel-page .carousel .nav.next {
+    background: rgba(250, 249, 253, 0.86);
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.prev {
+    left: 6px;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .nav.next {
+    right: 6px;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .prism-exif-bar {
+    width: 100%;
+    padding: 0.6rem 0.1rem 0;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .prism-exif-inner {
+    font-size: 0.66rem;
+    gap: 0.28rem 0.65rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .prism-exif-right {
+    gap: 0.25rem 0.6rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .travel-page .carousel .prism-counter {
+    font-size: 0.64rem;
+    padding-left: 0.5rem;
+  }
+}
+
+/* ── Travel Lightbox (Works in both Tyndall 1.0 & 2.0, mirrors Memos Lightbox + EXIF & nav) ── */
+.travel-page .carousel > .viewport .photo {
+  cursor: zoom-in;
+}
+
+.travel-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(2.5rem, 6vh, 4rem) clamp(1rem, 4vw, 4.5rem) clamp(1.5rem, 4vh, 2.5rem);
+  box-sizing: border-box;
+  background: rgba(6, 6, 12, 0.94);
+  opacity: 0;
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html:not(.dark) .travel-lightbox {
+  background: rgba(12, 11, 20, 0.92);
+}
+
+.travel-lightbox.active {
+  display: flex;
+  opacity: 1;
+}
+
+.travel-lightbox-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: calc(100vh - 7.5rem);
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.travel-lightbox-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.travel-lightbox-img {
+  display: block;
+  max-width: min(92vw, 1520px);
+  max-height: calc(100vh - 8rem);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--radius-media, 2px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  dynamic-range-limit: no-limit;
+  animation: travelLightboxZoom 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes travelLightboxZoom {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.travel-lightbox-close,
+.travel-lightbox-nav {
+  position: fixed;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control, 10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 18, 26, 0.88);
+  color: rgba(255, 255, 255, 0.88);
+  cursor: pointer;
+  z-index: 10001;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.travel-lightbox-close {
+  top: 20px;
+  right: 24px;
+  width: 40px;
+  height: 40px;
+  font-size: 24px;
+  line-height: 1;
+  padding: 0;
+}
+
+.travel-lightbox-nav {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  padding: 0;
+}
+
+.travel-lightbox-nav.prev {
+  left: 20px;
+}
+
+.travel-lightbox-nav.next {
+  right: 20px;
+}
+
+.travel-lightbox-nav[hidden] {
+  display: none;
+}
+
+.travel-lightbox-close:hover,
+.travel-lightbox-nav:hover {
+  color: #bfa4ff;
+  border-color: rgba(208, 188, 255, 0.48);
+  background: rgba(28, 26, 40, 0.96);
+}
+
+.travel-lightbox-nav.prev:hover {
+  transform: translateY(-50%) translateX(-2px);
+}
+
+.travel-lightbox-nav.next:hover {
+  transform: translateY(-50%) translateX(2px);
+}
+
+.travel-lightbox-close:focus-visible,
+.travel-lightbox-nav:focus-visible {
+  outline: 2px solid #bfa4ff;
+  outline-offset: 2px;
+}
+
+.travel-lightbox-caption {
+  width: min(92vw, 920px);
+  margin-top: 0.9rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  color: rgba(255, 255, 255, 0.72);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+}
+
+.travel-lightbox-caption:empty {
+  display: none;
+}
+
+.travel-lightbox-caption .exif-model {
+  color: rgba(255, 255, 255, 0.92);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.travel-lightbox-caption .exif-params {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin-left: 0;
+}
+
+.travel-lightbox-caption .exif-params span + span::before {
+  content: " · ";
+  opacity: 0.45;
+  margin: 0 0.25rem;
+}
+
+.travel-lightbox-caption-right {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-left: auto;
+}
+
+.travel-lightbox-caption .prism-counter {
+  color: #bfa4ff;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  padding-left: 0.65rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+@media (max-width: 768px) {
+  .travel-lightbox {
+    padding: calc(3.5rem + env(safe-area-inset-top, 0px)) 0.75rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .travel-lightbox-close {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .travel-lightbox-nav {
+    width: 38px;
+    height: 38px;
+  }
+
+  .travel-lightbox-nav.prev {
+    left: 10px;
+  }
+
+  .travel-lightbox-nav.next {
+    right: 10px;
+  }
+
+  .travel-lightbox-img {
+    max-width: 96vw;
+    max-height: calc(100dvh - 9.5rem);
+  }
+
+  .travel-lightbox-caption {
+    width: 96vw;
+    font-size: 0.66rem;
+    gap: 0.3rem 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .travel-lightbox,
+  .travel-lightbox-img {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   5. /lab/ — Zero Box-in-Box, Optical Particle Heatmap & Tick Bookmark Stream
+   ========================================================================== */
+html[data-tyndall-mode="2.0"] .lab-container {
+  max-width: 1060px;
+  margin: 6rem auto 0;
+  padding: 0 28px clamp(7rem, 12vh, 9.5rem);
+}
+
+html[data-tyndall-mode="2.0"] #lab-main {
+  gap: 4rem;
+}
+
+/* Strip all outer rounded boxes & backdrop-filter */
+html[data-tyndall-mode="2.0"] .lab-container .writing-heatmap,
+html[data-tyndall-mode="2.0"] .lab-container .bookmark-wall,
+html[data-tyndall-mode="2.0"] .lab-container .server-vitals {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 2.25rem 0 0 !important;
+  position: relative;
+}
+
+/* Tapered 1px hairline separating each Lab section */
+html[data-tyndall-mode="2.0"] .lab-container .feature-section + .feature-section > div::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 10%, var(--hl-base) 90%, transparent 100%);
+}
+
+html[data-tyndall-mode="2.0"] .lab-container .heatmap-title,
+html[data-tyndall-mode="2.0"] .lab-container .wall-title,
+html[data-tyndall-mode="2.0"] .lab-container .vitals-title {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* Optical Particle Heatmap: zero-commit cells become 2px reference dots, active days glow */
+html[data-tyndall-mode="2.0"] .writing-heatmap .heatmap-summary {
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.82;
+}
+
+html[data-tyndall-mode="2.0"] .writing-heatmap .heatmap-grid {
+  gap: 5px;
+  padding: 0.5rem 0.25rem;
+}
+
+html[data-tyndall-mode="2.0"] .writing-heatmap .heatmap-column {
+  gap: 5px;
+}
+
+html[data-tyndall-mode="2.0"] .writing-heatmap .heatmap-cell {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  transition: transform 0.24s cubic-bezier(0.22, 1.25, 0.36, 1);
+  will-change: transform;
+}
+
+html[data-tyndall-mode="2.0"] .writing-heatmap .heatmap-cell.level-0 {
+  border-radius: 50%;
+  background: var(--hl-base);
+  transform: scale(0.24);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .writing-heatmap .heatmap-cell.level-1 {
+  background: rgba(124, 92, 230, 0.28);
+}
+html[data-tyndall-mode="2.0"]:not(.dark) .writing-heatmap .heatmap-cell.level-2 {
+  background: rgba(124, 92, 230, 0.52);
+}
+html[data-tyndall-mode="2.0"]:not(.dark) .writing-heatmap .heatmap-cell.level-3 {
+  background: rgba(124, 92, 230, 0.78);
+}
+html[data-tyndall-mode="2.0"]:not(.dark) .writing-heatmap .heatmap-cell.level-4 {
+  background: #6c47e0;
+}
+
+html[data-tyndall-mode="2.0"].dark .writing-heatmap .heatmap-cell.level-1 {
+  background: rgba(188, 162, 255, 0.28);
+}
+html[data-tyndall-mode="2.0"].dark .writing-heatmap .heatmap-cell.level-2 {
+  background: rgba(196, 170, 255, 0.54);
+}
+html[data-tyndall-mode="2.0"].dark .writing-heatmap .heatmap-cell.level-3 {
+  background: rgba(212, 192, 255, 0.78);
+}
+html[data-tyndall-mode="2.0"].dark .writing-heatmap .heatmap-cell.level-4 {
+  background: #e4d8ff;
+  box-shadow: 0 0 8px rgba(196, 166, 255, 0.55);
+}
+
+/* Bookmark Wall: 3-column frameless editorial index with 1px left vertical optical tick */
+html[data-tyndall-mode="2.0"] .bookmark-wall .bookmark-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4rem 2.25rem;
+}
+
+html[data-tyndall-mode="2.0"] .bookmark-wall .bookmark-card {
+  position: relative;
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0.35rem 0 0.35rem 1rem;
+  gap: 0.75rem;
+  transform: none;
+  transition: opacity 0.25s ease;
+}
+
+html[data-tyndall-mode="2.0"] .bookmark-wall .bookmark-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 1px;
+  background: var(--hl-base);
+  transition:
+    top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease;
+}
+
+html[data-tyndall-mode="2.0"] .bookmark-wall .bookmark-card:hover {
+  background: transparent !important;
+  transform: none;
+}
+
+html[data-tyndall-mode="2.0"] .bookmark-wall .bookmark-card:hover::before {
+  top: 0;
+  bottom: 0;
+  background: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .bookmark-wall .bookmark-favicon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  opacity: 0.85;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+html[data-tyndall-mode="2.0"] .bookmark-wall .bookmark-card:hover .bookmark-favicon {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+/* Lab server vitals refresh button -> --radius-control (10px) + tabular mono telemetry */
+html[data-tyndall-mode="2.0"] .lab-container .vitals-refresh {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  margin-right: 0;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--ctrl-border);
+  background: transparent;
+  transition:
+    color 0.24s ease,
+    border-color 0.24s ease,
+    background-color 0.24s ease,
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-tyndall-mode="2.0"] .lab-container .vitals-refresh:hover {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background: var(--ctrl-bg-hover);
+  transform: translateY(-1px);
+}
+
+html[data-tyndall-mode="2.0"] .lab-container .vitals-card {
+  border-bottom-color: var(--hl-base);
+}
+
+html[data-tyndall-mode="2.0"] .lab-container .vitals-card-summary:hover .system-name,
+html[data-tyndall-mode="2.0"] .lab-container .vitals-card-summary:hover .vitals-chevron {
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .lab-container .metric-row {
+  --meter-color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .lab-container .metric-label,
+html[data-tyndall-mode="2.0"] .lab-container .history-label,
+html[data-tyndall-mode="2.0"] .lab-container .metric-range,
+html[data-tyndall-mode="2.0"] .lab-container .system-status,
+html[data-tyndall-mode="2.0"] .lab-container .system-updated,
+html[data-tyndall-mode="2.0"] .lab-container .system-history-status {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+
+html[data-tyndall-mode="2.0"] .lab-container .metric-value {
+  font-family: var(--font-mono);
+  font-size: 1.06rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+html[data-tyndall-mode="2.0"] .lab-container .metric-meter {
+  background: var(--hl-base);
+}
+
+html[data-tyndall-mode="2.0"] .lab-container .history-metric {
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .bookmark-wall .favicon-fallback {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .bookmark-wall .bookmark-title {
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  transition: color 0.25s ease;
+}
+
+html[data-tyndall-mode="2.0"] .bookmark-wall .bookmark-card:hover .bookmark-title {
+  color: var(--prism-violet);
+}
+
+/* ==========================================================================
+   6. /memos/ — Staggered 2-Column Open Optical Notes Stream (Zero Neon Boxes)
+   ========================================================================== */
+html[data-tyndall-mode="2.0"] .memos-container {
+  max-width: 1060px;
+  margin: 6rem auto 0;
+  padding: 0 28px clamp(7rem, 12vh, 9.5rem);
+}
+
+html[data-tyndall-mode="2.0"] .memos-container .memos-grid {
+  column-count: 2;
+  column-gap: 3.25rem;
+}
+
+/* Completely demolish solid memo boxes, border-radius, and neon blur box-shadows */
+html[data-tyndall-mode="2.0"] .memos-container .memo-card {
+  --edge-x: 0px;
+  --edge-y: 50%;
+  --focus-alpha: 0;
+  position: relative;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0.35rem 0.25rem 2rem 1.45rem;
+  margin-bottom: 2.25rem;
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"] .memos-container .memo-card:hover {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Sharp 1px Left Vertical Optical Hairline with crisp 180px spotlight chase */
+html[data-tyndall-mode="2.0"] .memos-container .memo-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 24px;
+  width: 1px;
+  pointer-events: none;
+  background:
+    radial-gradient(12px 180px at 50% var(--edge-y, 50%), var(--hl-glow) 0%, transparent 100%),
+    var(--hl-base);
+  transition:
+    top 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.28s ease;
+}
+
+html[data-tyndall-mode="2.0"] .memos-container .memo-card:hover::before {
+  top: -4px;
+  bottom: 12px;
+  background: var(--prism-violet);
+}
+
+/* Subtle tapered bottom horizontal hairline */
+html[data-tyndall-mode="2.0"] .memos-container .memo-card::after {
+  content: "";
+  position: absolute;
+  left: 1.45rem;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--hl-base) 0%, transparent 88%);
+}
+
+/* 15% non-focus recession for calm reading spotlight */
+html[data-tyndall-mode="2.0"] .memos-container .memos-grid.has-focus .memo-card:not(.is-focused) {
+  opacity: 0.85;
+}
+
+html[data-tyndall-mode="2.0"] .memos-container .memo-header {
+  justify-content: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+html[data-tyndall-mode="2.0"] .memos-container .memo-time {
+  background: transparent !important;
+  padding: 0;
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--grey);
+  opacity: 0.82;
+}
+
+html[data-tyndall-mode="2.0"] .memos-container .memo-body {
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  line-height: 1.82;
+}
+
+/* Darkroom photographic paper edges on memo images (--radius-media: 2px) */
+html[data-tyndall-mode="2.0"] .memos-container .memo-img,
+html[data-tyndall-mode="2.0"] .memos-container .memo-attachments a,
+html[data-tyndall-mode="2.0"] .lightbox-content {
+  border-radius: var(--radius-media) !important;
+  box-shadow: none !important;
+}
+
+/* Harmonize Memos Lightbox with Travel Lightbox optical chrome */
+html[data-tyndall-mode="2.0"] .lightbox {
+  background-color: rgba(6, 6, 12, 0.94);
+  padding: clamp(2.5rem, 6vh, 4rem) clamp(1rem, 4vw, 3.5rem);
+  box-sizing: border-box;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .lightbox {
+  background-color: rgba(12, 11, 20, 0.92);
+}
+
+html[data-tyndall-mode="2.0"] .lightbox-content {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+html[data-tyndall-mode="2.0"] .lightbox-close {
+  position: fixed;
+  top: calc(20px + env(safe-area-inset-top, 0px));
+  right: calc(24px + env(safe-area-inset-right, 0px));
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+  border-radius: var(--radius-control);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 18, 26, 0.88);
+  color: rgba(255, 255, 255, 0.88);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-tyndall-mode="2.0"] .lightbox-close:hover {
+  color: #bfa4ff;
+  border-color: rgba(208, 188, 255, 0.48);
+  background: rgba(28, 26, 40, 0.96);
+}
+
+html[data-tyndall-mode="2.0"] .memos-container .spinner {
+  border: 1.5px solid var(--hl-base);
+  border-left-color: var(--prism-violet);
+  width: 32px;
+  height: 32px;
+}
+
+html[data-tyndall-mode="2.0"] .memos-container .memo-img {
+  border: 1px solid var(--hl-base);
+  filter: saturate(0.84) brightness(0.92);
+  transition: filter 0.38s ease, border-color 0.3s ease;
+}
+
+html[data-tyndall-mode="2.0"] .memos-container .memo-card:hover .memo-img {
+  filter: saturate(1.02) brightness(1.02);
+  border-color: var(--hl-glow);
+  transform: none;
+}
+
+/* Minimal linear heart reaction with clean 1px expanding optical ring ripple */
+html[data-tyndall-mode="2.0"] .memos-container .memo-reaction {
+  position: relative;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: transparent !important;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+html[data-tyndall-mode="2.0"] .memos-container .memo-reaction::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--prism-violet);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.6);
+}
+
+html[data-tyndall-mode="2.0"] .memos-container .memo-reaction:hover::after,
+html[data-tyndall-mode="2.0"] .memos-container .memo-reaction:active::after {
+  animation: memo-optical-ripple 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes memo-optical-ripple {
+  0% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+}
+
+/* ==========================================================================
+   7. Global Corner Radius & Open Editorial Convergence
+      (/archive, /categories, /blog/[...slug], /notes/[...slug], comments, 404)
+   ========================================================================== */
+
+/* ── /archive/ ──────────────────────────────────────────────────────────── */
+html[data-tyndall-mode="2.0"] .archive-container {
+  max-width: 920px;
+  padding: 6rem 28px clamp(7rem, 12vh, 9.5rem);
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .archive-header {
+  margin-bottom: 2.5rem;
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .title-en {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  opacity: 0.74;
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .title-zh {
+  font-family: var(--font-serif);
+  font-size: clamp(2.15rem, 4.1vw, 3.05rem);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .search-container {
+  border-radius: var(--radius-control);
+  background: transparent;
+  border: 1px solid var(--ctrl-border);
+  box-shadow: none;
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .search-container:focus-within {
+  background: var(--code-tint);
+  border-color: var(--ctrl-border-hover);
+  box-shadow: var(--ctrl-glow-hover);
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .search-icon,
+html[data-tyndall-mode="2.0"] .archive-container .search-results-count {
+  color: var(--prism-violet);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .year-title {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .post-item {
+  position: relative;
+  border-bottom: none !important;
+  padding: 0.95rem 0;
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .post-item::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 10%, var(--hl-base) 90%, transparent 100%);
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .post-item:hover {
+  background-color: transparent;
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .post-date {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .post-title {
+  color: var(--text);
+  font-weight: 500;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1.25, 0.36, 1),
+    color 0.22s ease;
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .post-item:hover .post-title {
+  color: var(--prism-violet);
+  transform: translate3d(4px, 0, 0);
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .post-excerpt mark {
+  background: var(--ctrl-bg-hover);
+  color: var(--prism-violet);
+  border-radius: 3px;
+}
+
+html[data-tyndall-mode="2.0"] .archive-container .lang-badge {
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hl-base);
+  background: transparent;
+  color: var(--grey);
+  padding: 0.1rem 0.48rem;
+  font-size: 0.68rem;
+}
+
+/* ── /categories/ & /category/[category] ────────────────────────────────── */
+html[data-tyndall-mode="2.0"] .categories-container {
+  max-width: 960px;
+  margin: 6rem auto 0;
+  padding: 0 28px clamp(7rem, 12vh, 9.5rem);
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .categories-hero {
+  text-align: left;
+  margin-bottom: 2.5rem;
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .categories-hero-subtitle {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  opacity: 0.74;
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .categories-hero-slogan {
+  font-family: var(--font-serif);
+  font-size: clamp(2.15rem, 4.1vw, 3.05rem);
+  font-weight: 500;
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .categories-grid {
+  gap: 0;
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .category-card {
+  position: relative;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  text-align: left;
+  padding: 2rem 1.5rem;
+  transform: none;
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .category-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 12%, var(--hl-base) 88%, transparent 100%);
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .category-card:hover {
+  transform: none;
+  box-shadow: none !important;
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .category-name {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1.25, 0.36, 1),
+    color 0.24s ease;
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .category-count {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .category-card:hover .category-name {
+  color: var(--prism-violet);
+  transform: translate3d(3px, 0, 0);
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .category-card:hover .category-icon {
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .categories-container .category-icon {
+  margin: 0 0 1rem;
+}
+
+/* Full Tyndall 2.0 convergence for /category/[category] */
+html[data-tyndall-mode="2.0"] .category-posts-container {
+  max-width: 920px;
+  margin: 6rem auto 0;
+  padding: 0 28px clamp(7rem, 12vh, 9.5rem);
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .category-header {
+  margin-bottom: 2.25rem;
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.85rem;
+  margin-bottom: 1.75rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--ctrl-border);
+  color: var(--grey);
+  font-family: var(--font-control);
+  font-size: 0.84rem;
+  transition: color 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .back-link:hover {
+  opacity: 1;
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background: var(--ctrl-bg-hover);
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .category-title-section {
+  position: relative;
+  text-align: left;
+  padding: 0 0 1.75rem;
+  border-bottom: none;
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .category-title-section::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 10%, var(--hl-base) 90%, transparent 100%);
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .category-subtitle {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  opacity: 0.76;
+  margin: 0 0 0.55rem;
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .category-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.05rem, 3.8vw, 2.85rem);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  margin: 0 0 0.55rem;
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .category-count {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+  margin: 0;
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .posts-list {
+  margin-top: 0.5rem;
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .post-item {
+  position: relative;
+  margin-bottom: 0;
+  padding: 1.85rem 0;
+  border-bottom: none;
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .post-item::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 10%, var(--hl-base) 90%, transparent 100%);
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .post-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.34rem, 2.1vw, 1.58rem);
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1.25, 0.36, 1),
+    color 0.24s ease;
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .post-item:hover .post-title {
+  transform: translate3d(4px, 0, 0);
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .post-description {
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  line-height: 1.72;
+  opacity: 0.84;
+  max-width: 66ch;
+}
+
+html[data-tyndall-mode="2.0"] .category-posts-container .post-date {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* ── Article / Note Detail Pages & Markdown Reading Controls ────────────── */
+html[data-tyndall-mode="2.0"] .post-container {
+  padding-bottom: clamp(6rem, 10vh, 8.5rem);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .post-container h1 {
+  font-size: clamp(2rem, 3.8vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: 0.015em;
+  margin-top: 0.85rem;
+  margin-bottom: 1.15rem;
+  text-wrap: balance;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .post-container .post-back-link {
+  padding: 0.36rem 0.78rem 0.36rem 0.58rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--ctrl-border);
+  background: transparent;
+  font-family: var(--font-control);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .post-container .post-back-link:hover {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background: var(--ctrl-bg-hover);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .post-container .post-meta-item,
+html[data-tyndall-mode="2.0"] .site-content-shell .post-container .post-meta-date .post-meta-text {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .post-container .post-meta-item {
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--hl-base);
+  background: transparent;
+  color: var(--grey);
+  padding: 0.28rem 0.78rem;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .post-container .post-meta-link:hover {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background: var(--ctrl-bg-hover);
+  transform: translateY(-1px);
+}
+
+/* Tapered 1px optical hairline divider above navigation & comments */
+html[data-tyndall-mode="2.0"] .site-content-shell .post-container .comment-divider {
+  border: none;
+  height: 1px;
+  opacity: 1;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 12%, var(--hl-base) 88%, transparent 100%);
+}
+
+/* Translation fallback notice: closed 1px hairline border + 10px radius + neutral panel surface */
+html[data-tyndall-mode="2.0"] .site-content-shell .post-container .fallback-tip {
+  background: var(--surface-panel);
+  border: 1px solid var(--surface-panel-border);
+  border-radius: var(--radius-control);
+  padding: 0.55rem 0.9rem;
+}
+
+/* Article bottom prev/next navigation controls -> --radius-control (10px) */
+html[data-tyndall-mode="2.0"] .site-content-shell .post-container .post-navigation .nav-item {
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  transition:
+    border-color 0.24s ease,
+    background-color 0.24s ease,
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .post-container .post-navigation .nav-item:not(.empty):hover {
+  background: var(--ctrl-bg-hover);
+  border-color: var(--ctrl-border-hover);
+  transform: translateY(-2px);
+}
+
+/* In-flow TOC: complete 4-sided closed 1px hairline border + 10px radius + neutral obsidian/pearl surface */
+html[data-tyndall-mode="2.0"] .table-of-contents.toc-original,
+html[data-tyndall-mode="2.0"] .table-of-contents.toc-original:hover {
+  background: var(--surface-panel) !important;
+  border: 1px solid var(--surface-panel-border) !important;
+  border-radius: var(--radius-control) !important;
+  box-shadow: none !important;
+  padding: 1rem 1.25rem;
+}
+
+/* Floating Sticky TOC: complete 4-sided closed 1px hairline border + 10px radius + 98% solid opaque neutral surface */
+html[data-tyndall-mode="2.0"] .table-of-contents.toc-sticky {
+  top: 60px;
+}
+
+html[data-tyndall-mode="2.0"] .table-of-contents.toc-sticky.toc-header-hidden {
+  top: 14px;
+}
+
+html[data-tyndall-mode="2.0"] .table-of-contents.toc-sticky,
+html[data-tyndall-mode="2.0"] .table-of-contents.toc-sticky.show,
+html[data-tyndall-mode="2.0"] .table-of-contents.toc-sticky:hover,
+html[data-tyndall-mode="2.0"] .table-of-contents.toc-sticky.show:hover,
+html[data-tyndall-mode="2.0"] .table-of-contents.toc-sticky[open] {
+  border-radius: var(--radius-control) !important;
+  border: 1px solid var(--overlay-border) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--overlay-bg) !important;
+  box-shadow: var(--overlay-shadow) !important;
+}
+
+html[data-tyndall-mode="2.0"] .table-of-contents .toc-icon {
+  color: var(--prism-violet);
+}
+
+/* Keep TOC link horizontal padding stable on hover so multi-line headings never wrap-jump */
+html[data-tyndall-mode="2.0"] .table-of-contents .toc-item a {
+  padding-left: 0.75rem;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+html[data-tyndall-mode="2.0"] .table-of-contents .toc-item a:hover {
+  padding-left: 0.75rem;
+}
+
+html[data-tyndall-mode="2.0"] .table-of-contents.toc-sticky .toc-item a,
+html[data-tyndall-mode="2.0"] .table-of-contents.toc-sticky .toc-item a:hover {
+  padding-left: 0.6rem;
+}
+
+/* WCAG AA+ TOC text contrast in both light & dark modes */
+html[data-tyndall-mode="2.0"]:not(.dark) .table-of-contents summary {
+  color: #1f1733 !important;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .table-of-contents .toc-item a {
+  color: #3d3852 !important;
+  border-left: 1.5px solid transparent;
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .table-of-contents .toc-item a:hover {
+  color: #191229 !important;
+  border-left-color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"]:not(.dark) .table-of-contents .toc-item a.active {
+  color: #6c47e0 !important;
+  font-weight: 600;
+  border-left-color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"].dark .table-of-contents summary {
+  color: #f4f2ff !important;
+}
+
+html[data-tyndall-mode="2.0"].dark .table-of-contents .toc-item a {
+  color: rgba(228, 226, 244, 0.86) !important;
+  border-left: 1.5px solid transparent;
+}
+
+html[data-tyndall-mode="2.0"].dark .table-of-contents .toc-item a:hover {
+  color: #ffffff !important;
+  border-left-color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"].dark .table-of-contents .toc-item a.active {
+  color: #cfb8ff !important;
+  font-weight: 600;
+  border-left-color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .table-of-contents .toc-nav {
+  border-top-color: var(--surface-panel-border);
+}
+
+/* High-contrast prose guardrail & editorial typography polish for article/note body text */
+html[data-tyndall-mode="2.0"]:not(.dark) .post-container .markdown-content {
+  color: #1c1a27;
+}
+
+html[data-tyndall-mode="2.0"].dark .post-container .markdown-content {
+  color: #f0eef8;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content :is(h1, h2, h3, h4) {
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  scroll-margin-top: 84px;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content h2 {
+  font-size: 1.65em;
+  padding-bottom: 0.45em;
+  border-bottom: 1px solid var(--hl-base);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content h3 {
+  font-size: 1.32em;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content a {
+  color: var(--prism-violet);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--prism-violet) 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content a:hover {
+  text-decoration-color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--hl-base) 12%, var(--hl-base) 88%, transparent 100%);
+  margin: 2.25em 0;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content :not(pre) > code {
+  border: 1px solid var(--surface-panel-border);
+  border-radius: 5px;
+  padding: 0.12em 0.42em;
+  background-color: var(--surface-panel);
+  color: var(--text);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content .footnotes {
+  border-top-color: var(--hl-base);
+}
+
+/* Notebook detail panel: complete closed 1px hairline border + 10px radius + neutral surface */
+html[data-tyndall-mode="2.0"] .site-content-shell .notebook-navigation .notebook-panel {
+  border: 1px solid var(--surface-panel-border);
+  border-radius: var(--radius-control);
+  background: var(--surface-panel);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .notebook-navigation li a {
+  border-radius: var(--radius-control);
+}
+
+/* Markdown Code Blocks & Copy Button: complete closed 1px hairline border + 10px radius + neutral surface */
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content .code-block-wrapper {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--surface-panel-border);
+  box-shadow: none;
+  background-color: var(--surface-code);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content .code-block-header {
+  background: transparent;
+  border-bottom: 1px solid var(--surface-panel-border);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content .code-block-header::before {
+  opacity: 0.62;
+  transition: opacity 0.24s ease;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content .code-block-wrapper:hover .code-block-header::before {
+  opacity: 0.92;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content .code-block-language {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--grey);
+  opacity: 0.82;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content .code-block-copy {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--ctrl-border);
+  padding: 4px 10px;
+  background: transparent;
+  color: var(--grey);
+  transition:
+    color 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content .code-block-copy:hover {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background-color: var(--ctrl-bg-hover);
+}
+
+/* Markdown physical images -> --radius-media (2px) */
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content img {
+  border-radius: var(--radius-media);
+}
+
+/* Markdown Tables: complete closed 1px hairline border + 10px radius */
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content .table-wrapper {
+  border: 1px solid var(--surface-panel-border);
+  border-radius: var(--radius-control);
+  background: var(--surface-panel);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content table {
+  border-collapse: collapse;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content th,
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content td {
+  border-color: var(--surface-panel-border);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content tr:first-child th,
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content tr:first-child td {
+  border-top: none;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content tr:last-child td {
+  border-bottom: none;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content th:first-child,
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content td:first-child {
+  border-left: none;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content th:last-child,
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content td:last-child {
+  border-right: none;
+}
+
+/* Markdown <details>: complete closed 1px hairline border + 10px radius + neutral surface */
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content details {
+  border: 1px solid var(--surface-panel-border);
+  border-radius: var(--radius-control);
+  background-color: var(--surface-panel);
+  padding: 0.9rem 1.15rem;
+}
+
+/* Markdown <blockquote>: the ONLY element using a single left vertical bar (transparent, zero box) */
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content blockquote {
+  position: relative;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 0 0 1.15rem;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content blockquote::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.24em;
+  bottom: 0.24em;
+  width: 2px;
+  background: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content blockquote > :first-child {
+  margin-top: 0;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content blockquote > :last-child,
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content blockquote > ul:last-child > li:last-child,
+html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content blockquote > ol:last-child > li:last-child {
+  margin-bottom: 0;
+}
+
+html[data-tyndall-mode="2.0"] .mermaid-preview__backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(250, 249, 253, 0.97) !important;
+}
+
+html[data-tyndall-mode="2.0"].dark .mermaid-preview__backdrop {
+  background: rgba(7, 6, 21, 0.97) !important;
+}
+
+html[data-tyndall-mode="2.0"] .mermaid-preview__close {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--overlay-border);
+  background: var(--overlay-bg) !important;
+}
+
+/* ── Supabase Comments Form Controls (--radius-control: 10px) ───────────── */
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .btn-oauth,
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .form-field input,
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .form-field textarea,
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .btn-submit {
+  border-radius: var(--radius-control);
+  border-color: var(--ctrl-border);
+  background: transparent;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .form-field label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--grey);
+  margin-bottom: 0.35rem;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .char-counter,
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .tk-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .form-field input:focus,
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .form-field textarea:focus {
+  border-color: var(--ctrl-border-hover);
+  background: var(--code-tint);
+  box-shadow: var(--ctrl-glow-hover);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .btn-oauth:hover,
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .btn-submit:hover {
+  border-color: var(--ctrl-border-hover);
+  color: var(--prism-violet);
+  background: var(--ctrl-bg-hover);
+  box-shadow: var(--ctrl-glow-hover);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .btn-text,
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .btn-reply-action:hover,
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments a.comment-author-name:hover {
+  color: var(--prism-violet);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .tk-avatar img,
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .auth-avatar {
+  box-shadow: 0 0 0 1px var(--hl-base);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .tk-replies {
+  border-left: 1px solid var(--hl-base);
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .supabase-comments .admin-badge {
+  border-radius: var(--radius-pill);
+  background: var(--ctrl-bg-hover);
+  color: var(--prism-violet);
+  border: 1px solid var(--ctrl-border-hover);
+  font-family: var(--font-mono);
+  padding: 0.1rem 0.45rem;
+}
+
+/* ── 404 Optical Error Page & Back-Home Control (--radius-control: 10px) ── */
+html[data-tyndall-mode="2.0"] .site-content-shell .error-page .error-code {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.92;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .error-page .error-message {
+  color: var(--grey);
+  line-height: 1.7;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .error-page .back-home {
+  border-radius: var(--radius-control);
+  border-color: var(--ctrl-border);
+  color: var(--text);
+  font-family: var(--font-control);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+}
+
+html[data-tyndall-mode="2.0"] .site-content-shell .error-page .back-home:hover {
+  color: var(--prism-violet);
+  border-color: var(--ctrl-border-hover);
+  background: var(--ctrl-bg-hover);
+  box-shadow: var(--ctrl-glow-hover);
+}
+
+/* ── Responsive Adjustments ─────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  html[data-tyndall-mode="2.0"] .friends-container .friends-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-tyndall-mode="2.0"] .bookmark-wall .bookmark-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  html[data-tyndall-mode="2.0"] .blog-list-container,
+  html[data-tyndall-mode="2.0"] .friends-container,
+  html[data-tyndall-mode="2.0"] .notebook-library,
+  html[data-tyndall-mode="2.0"] .lab-container,
+  html[data-tyndall-mode="2.0"] .memos-container,
+  html[data-tyndall-mode="2.0"] .categories-container,
+  html[data-tyndall-mode="2.0"] .category-posts-container {
+    margin-top: 4.5rem;
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-bottom: 5rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .archive-container {
+    padding: 4.5rem 16px 5rem;
+  }
+
+  /* Scale subpage Hero titles cleanly for narrow viewports */
+  html[data-tyndall-mode="2.0"] .blog-hero-slogan,
+  html[data-tyndall-mode="2.0"] .friends-hero-title,
+  html[data-tyndall-mode="2.0"] .lab-container .hero-slogan,
+  html[data-tyndall-mode="2.0"] .memos-hero-slogan,
+  html[data-tyndall-mode="2.0"] .roll .intro-inner .title,
+  html[data-tyndall-mode="2.0"] .archive-container .title-zh,
+  html[data-tyndall-mode="2.0"] .categories-container .categories-hero-slogan,
+  html[data-tyndall-mode="2.0"] .category-posts-container .category-title {
+    font-size: clamp(1.68rem, 7vw, 2.25rem);
+  }
+
+  html[data-tyndall-mode="2.0"] .lightbox-close {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    width: 38px;
+    height: 38px;
+  }
+
+  /* Wider, more legible mobile Sticky TOC */
+  html[data-tyndall-mode="2.0"] .table-of-contents.toc-sticky {
+    width: calc(100% - 28px);
+    max-width: 420px;
+  }
+
+  /* Mobile Device Popover -> Clean fixed bottom optical sheet */
+  html[data-tyndall-mode="2.0"] .equip-popover[data-sheet="mobile"] {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    top: auto !important;
+    width: auto !important;
+    max-height: 70dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    z-index: 1200;
+  }
+
+  html[data-tyndall-mode="2.0"] .equip-popover[data-sheet="mobile"] .equip-popover-arrow {
+    display: none;
+  }
+
+  html[data-tyndall-mode="2.0"] .equip-popover[data-sheet="mobile"] .equip-popover-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .blog-hero,
+  html[data-tyndall-mode="2.0"] .friends-hero,
+  html[data-tyndall-mode="2.0"] .lab-container .hero-section,
+  html[data-tyndall-mode="2.0"] .memos-hero,
+  html[data-tyndall-mode="2.0"] .categories-container .categories-hero {
+    margin-bottom: 1.5rem;
+  }
+
+  /* Blog list compact mobile pacing */
+  html[data-tyndall-mode="2.0"] .blog-posts-section .blog-post-item {
+    padding: 1.4rem 0;
+  }
+
+  html[data-tyndall-mode="2.0"] .blog-posts-section .blog-post-title {
+    font-size: 1.24rem;
+    line-height: 1.42;
+  }
+
+  /* Memos single-column mobile stream */
+  html[data-tyndall-mode="2.0"] .memos-container .memos-grid {
+    column-count: 1;
+  }
+
+  html[data-tyndall-mode="2.0"] .memos-container .memo-card {
+    padding: 0.25rem 0 1.45rem 1rem;
+    margin-bottom: 1.45rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .memos-container .memo-card::after {
+    left: 1rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .memos-container .memo-body {
+    font-size: 0.94rem;
+    line-height: 1.75;
+  }
+
+  html[data-tyndall-mode="2.0"] .memos-container .memo-img {
+    filter: none;
+  }
+
+  /* Lab compact mobile pacing & touch-scrollable heatmap */
+  html[data-tyndall-mode="2.0"] #lab-main {
+    gap: 2.5rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .lab-container .writing-heatmap,
+  html[data-tyndall-mode="2.0"] .lab-container .bookmark-wall,
+  html[data-tyndall-mode="2.0"] .lab-container .server-vitals {
+    padding-top: 1.5rem !important;
+  }
+
+  html[data-tyndall-mode="2.0"] .writing-heatmap .heatmap-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html[data-tyndall-mode="2.0"] .bookmark-wall .bookmark-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  /* Friends JSON code block safe horizontal scroll on mobile */
+  html[data-tyndall-mode="2.0"] .friends-container .info-code pre {
+    padding: 1rem 3rem 1rem 1rem;
+    font-size: 0.74rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Categories & Article detail reading comfort on mobile */
+  html[data-tyndall-mode="2.0"] .categories-container .category-card {
+    padding: 1.35rem 0.25rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .site-content-shell .post-container .post-meta-item {
+    font-size: 0.7rem;
+    padding: 0.22rem 0.62rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content blockquote {
+    padding-left: 0.85rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .site-content-shell .markdown-content .table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 520px) {
+  html[data-tyndall-mode="2.0"] .friends-container .friends-grid {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+
+  html[data-tyndall-mode="2.0"] .friends-container .friend-card {
+    padding: 1.15rem 0.25rem;
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  html[data-tyndall-mode="2.0"] .friends-container .card-avatar {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 0.7rem;
+  }
+}
+
+/* Touch devices without hover: prevent hover-gated dimming + add crisp tactile tap response */
+@media (hover: none) {
+  html[data-tyndall-mode="2.0"] .memos-container .memo-img {
+    filter: none;
+  }
+
+  html[data-tyndall-mode="2.0"] .blog-posts-section.has-focus .blog-post-item:not(.is-focused),
+  html[data-tyndall-mode="2.0"] .friends-container .friends-grid.has-focus .friend-card:not(.is-focused),
+  html[data-tyndall-mode="2.0"] .memos-container .memos-grid.has-focus .memo-card:not(.is-focused) {
+    opacity: 1;
+  }
+
+  html[data-tyndall-mode="2.0"] :is(
+    .blog-post-title-link,
+    .archive-container .post-title,
+    .category-posts-container .post-link,
+    .archive-cell,
+    .friend-card,
+    .category-card,
+    .bookmark-card
+  ):active {
+    opacity: 0.72;
+    transition: opacity 90ms ease;
+  }
+
+  html[data-tyndall-mode="2.0"] :is(
+    .pagination-btn,
+    .pagination-number,
+    .post-back-link,
+    .category-posts-container .back-link,
+    .apply-toggle,
+    .vitals-refresh,
+    .post-navigation .nav-item:not(.empty),
+    .error-page .back-home
+  ):active {
+    transform: scale(0.97);
+    border-color: var(--ctrl-border-hover);
+    background-color: var(--ctrl-bg-hover);
+    color: var(--prism-violet);
+  }
+}

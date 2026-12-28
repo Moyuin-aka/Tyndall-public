@@ -1,0 +1,174 @@
+---
+import { useTranslations } from "@utils/ui";
+import { getCollection } from "astro:content";
+import Layout from "@layouts/Layout.astro";
+import {
+  filterPostsBySection,
+  getCategoryDisplayName,
+  getPostCategory,
+  getTranslationKey,
+  localizePosts,
+} from "@utils/posts";
+import { CATEGORY_ICONS } from "@utils/icons";
+
+const locale = Astro.currentLocale ?? "zh";
+const t = useTranslations(locale);
+const localePrefix = locale === "en" ? "/en" : "";
+
+const all = await getCollection("blog", ({ data }) => data.published !== false);
+const localized = localizePosts(filterPostsBySection(all, "blog"), locale);
+
+const categoryUniqueKeys = new Map<string, Set<string>>();
+for (const { post } of localized) {
+  const category = getPostCategory(post);
+  let keys = categoryUniqueKeys.get(category);
+  if (!keys) {
+    keys = new Set();
+    categoryUniqueKeys.set(category, keys);
+  }
+  keys.add(getTranslationKey(post));
+}
+
+const sortedCategories = Array.from(categoryUniqueKeys.entries())
+  .map(([category, keys]) => [category, keys.size] as const)
+  .sort((a, b) => b[1] - a[1]);
+---
+
+<Layout title={t("categories_page_title")}>
+  <main class="categories-container">
+    <header class="categories-hero">
+      <p class="categories-hero-subtitle">{t("categories_hero_subtitle")}</p>
+      <h1 class="categories-hero-slogan">{t("categories_hero_slogan")}</h1>
+    </header>
+
+    <section class="categories-grid">
+      {
+        sortedCategories.map(([category, count]) => (
+          <a href={`${localePrefix}/category/${category}`} class="category-card">
+            <div
+              class="category-icon"
+              set:html={CATEGORY_ICONS[category] || CATEGORY_ICONS.uncategorized}
+            />
+            <h2 class="category-name">{getCategoryDisplayName(category, locale)}</h2>
+            <p class="category-count">
+              {count} {t("category_posts_count")}
+            </p>
+          </a>
+        ))
+      }
+    </section>
+  </main>
+</Layout>
+
+<style>
+  .categories-container {
+    font-family: var(--font-sans);
+    max-width: 1000px;
+    margin: 5rem auto 2rem;
+    padding: 20px;
+  }
+
+  .categories-hero {
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+
+  .categories-hero-subtitle {
+    font-family: var(--font-serif);
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    color: var(--grey);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .categories-hero-slogan {
+    font-family: var(--font-serif);
+    font-size: 3rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .category-card {
+    background: var(--background);
+    border: 1px solid rgba(162, 89, 236, 0.2);
+    border-radius: 12px;
+    padding: 2rem 1.5rem;
+    text-align: center;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    cursor: pointer;
+  }
+
+  .category-card:hover {
+    border-color: var(--purple);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(162, 89, 236, 0.15);
+  }
+
+  .category-icon {
+    width: 3rem;
+    height: 3rem;
+    margin: 0 auto 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    transition: transform 0.3s ease, color 0.3s ease;
+  }
+
+  .category-card:hover .category-icon {
+    color: var(--purple);
+    transform: scale(1.06);
+  }
+
+  .category-icon :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .category-name {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+
+  .category-count {
+    font-size: 0.9rem;
+    color: var(--grey);
+  }
+
+  @media (max-width: 768px) {
+    .categories-hero-slogan {
+      font-size: 2.5rem;
+    }
+
+    .categories-grid {
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1rem;
+    }
+
+    .category-card {
+      padding: 1.5rem 1rem;
+    }
+
+    .category-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+
+    .category-name {
+      font-size: 1.25rem;
+    }
+  }
+</style>
